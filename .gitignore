@@ -87,6 +87,7 @@ Desktop.ini
 fp-info-cache
 *.kicad_prl
 
-# Markdown notes stay local (the AI policy is the exception)
+# Markdown notes stay local (README and AI policy are the exceptions)
 *.md
 !AI_POLICY.md
+!README.md
