@@ -12,13 +12,12 @@ motor until the string is in tune.
 |---|---|
 | ESP32-S3-DevKitC-1 | Runs the pitch detection, motor control, display and controls, and the USB serial link to the PC |
 | Piezo disc (27 mm) | Picks up the string's vibration through the headstock |
-| MCP6004 op-amp front end | Centres the piezo signal on 1.65 V (half the ADC range), amplifies it ×1–11 (trim pot) and band-limits it to 34 Hz–1.56 kHz before the ADC |
-| Pololu #5200 gearmotor, 380:1, with 12 CPR encoder | Turns the tuning peg. The encoder gives 4550 counts per output turn, so the firmware can stop at an exact position and detect a stall or a wrong-way turn |
-| TB6612FNG motor driver | H-bridge between the ESP32-S3 and the motor: direction, speed (PWM) and standby. Both channels are wired in parallel for more current |
-| 1.54″ 240×240 LCD (ST7789) | Shows the target note, a colour cents meter (green when in tune) and the tuner state |
-| 5-way nav switch | Left / right select the string; push starts tuning, cancels, or clears a fault |
-| USB power bank (5 V, 3 A) | Powers the motor only. Everything else runs from the PC's USB |
-| 3D-printed handle, peg coupler, Pololu #1996 hub | Hold the motor so its body can't turn, and couple the motor shaft to the tuning peg |
+| MCP6004 op-amp front end | Centres the piezo signal on 1.65 V (half the ADC range), amplifies the signal and filters it to 34 Hz–1.56 kHz before the ADC |
+| Pololu #5200 gearmotor, 380:1, with 12 CPR encoder | Turns the tuning peg. |
+| TB6612FNG motor driver | H-bridge between the ESP32-S3 and the motor: direction, speed (PWM) and standby. |
+| 1.54″ 240×240 LCD (ST7789) | Shows the target note, a color cents meter and the tuner state |
+| 5-way nav switch | Left / right select the string; push starts tuning |
+| 3D-printed handle, peg coupler, motor hub | Hold the motor in place so its body can't turn while tuning and connected the motor shaft to fit the tuning peg |
 | PC with the viewer (`tools/viewer.html`) | Diagnostics and calibration: live signal, readings, motor control, recording |
 
 ### ESP32-S3 features used
