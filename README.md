@@ -1,12 +1,8 @@
 # ECE 4180 Final Project - Automatic Guitar Tuner
 
-This project allows a user to automatically tune a guitar. To operate the device you hold it on the tuning peg, choose the string with the nav
-switch, press to start and pluck. The device measures the pitch from the string's vibration using the piezo disc, and then turns the peg with a
+This device allows a user to automatically tune a guitar. To use the tuner you hold it on the tuning peg, choose the string with the nav
+switch, press the nav switch center and pluck. The device measures the pitch from the string's vibration using the piezo disc, and then turns the peg with a
 motor until the string is in tune.
-
-More detail: the [`docs/`](docs/) folder is a small website on the firmware architecture, tunable parameters, code,
-schematics and background. It is published with GitHub Pages (link under the repository's **About** section), or
-open `docs/index.html` in a browser.
 
 ## Peripherals
 
