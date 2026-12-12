@@ -62,27 +62,16 @@ driver's GND to the DevKit's GND. This keeps the motor current out of the front 
 
 Problems found while building it, and how each was fixed:
 
-- **The motor wouldn't turn (STALL on every jog).** The motor supply dropped to about 1.5 V whenever the motor
-  started, and the LCD flickered. Cause: a 100 Ω resistor had been placed in series with the motor supply. Removed.
-- **Encoder faults.** One encoder channel had a bad connection, so the count only flickered by ±1 while the motor
-  ran. That was enough to keep resetting the stall timer. The wiring was fixed, and the firmware now resets the stall
-  timer only on real progress. After that, the encoder counted backwards; the A and B inputs were swapped in firmware.
+- **The motor wouldn't turn.** The motor power supply rail dropped to about 1.5 V whenever the motor
+  was driven causing it to not turn. The cause was a 100 Ω resistor that had been placed in series with the dc power supply which caused a large DC voltage drop (V=IR) on the power rail due to the high current being pulled by the motor.
 - **The motor body turned instead of the peg.** Holding the motor by its coupler gave the gearbox nothing to push
   against. Fixed with a 3D-printed handle that locks the motor body in a rectangular channel.
-- **Periodic noise above the signal gate after adding the LCD.** The 1.65 V bias was a plain 10 kΩ / 10 kΩ divider
-  with no capacitor, so noise on the 3.3 V supply went straight into the signal. Fixed in front-end Rev 2:
+- **Periodic noise above the signal gate after adding the LCD.** The 1.65 V bias was created using just a 10 kΩ / 10 kΩ voltage divider
+  with no decoupling capacitor, so noise on the 3.3 V supply coupled into the op-amp output. This was fixed by using a
   100 kΩ / 100 kΩ with a 1 µF capacitor.
 - **Pitch glide on hard plucks.** A hard pluck starts noticeably sharp and settles over about half a second. The
   firmware ignores the first 600 ms of each pluck.
-- **The LCD and the viewer pause during every motor move.** This is by design: the tuning task is busy driving the
-  motor, and audio recorded while the motor runs is thrown away.
-- **Still open:**
-  - The pitch change per motor count (k) for each string, and the braking distance, are estimates until each string
-    is calibrated on the guitar. A string whose real k is more than about 1.7× the configured value overshoots back
-    and forth until the 2-turn safety limit stops it.
-  - Calibration values are compiled into the firmware, so changing them means reflashing.
-  - The serial link is the ESP32-S3's built-in USB serial port, not a separate UART.
-
+  
 ## Comparison with similar products
 
 There are few automatic guitar tuners on the market, and they are generally expensive. The best known is the
@@ -97,7 +86,6 @@ This tuner differs in three ways:
 
 ## Future work
 
-- **Wi-Fi:** a web page that mirrors the LCD and lets the user control the tuner from a phone.
 - **Automatic string detection:** the tuner works out which string was plucked, so it doesn't have to be selected.
 - **Fully battery powered:** run the ESP32-S3 from the power bank too, keeping the serial link through a data-only
   USB connection.
