@@ -35,8 +35,6 @@ motor until the string is in tune.
 
 ## Circuit diagram
 
-Click a drawing to open it full size. Source files: [`hardware/electrical/`](hardware/electrical/).
-
 **System block diagram**
 
 ![System block diagram](hardware/electrical/block_diagram.svg)
