@@ -90,4 +90,4 @@ fp-info-cache
 # Markdown notes stay local (README and AI policy are the exceptions)
 *.md
 !AI_POLICY.md
-!README.md
+!/README.md
