@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tuner signal viewer</title>
+<!--
+  Live view of the piezo signal exactly as the pitch detector receives it.
+  Open this file in Chrome or Edge (Web Serial), click Connect, pick the ESP32-S3 USB port.
+  Also opens recordings (host_test/data/*.txt) and oscilloscope CSV files offline.
+  Firmware side: main/stream.c (protocol described there).
+-->
+<style>
+  :root {
+    --bg: #111418; --panel: #1a1f26; --grid: #2a313b; --text: #d8dee6; --dim: #8893a0;
+    --signal: #f2c94c; --accent: #56ccf2; --good: #6fcf97; --warn: #f2994a; --bad: #eb5757;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--grid); }
+  header .group { display: flex; gap: 4px; align-items: center; padding-right: 10px; border-right: 1px solid var(--grid); }
+  header .group:last-child { border-right: none; }
+  button, select { background: #252c36; color: var(--text); border: 1px solid #3a4350; border-radius: 4px; padding: 4px 9px; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.on { background: var(--accent); color: #000; border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #status { color: var(--dim); }
+  main { display: grid; grid-template-columns: 1fr 330px; gap: 10px; padding: 10px; }
+  .plots { display: grid; gap: 10px; }
+  section { background: var(--panel); border-radius: 6px; padding: 6px 8px 8px; }
+  section h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dim); display: flex; justify-content: space-between; }
+  section h2 span { font-weight: 400; }
+  canvas { width: 100%; display: block; }
+  #wave { height: 210px; } #spectrum { height: 210px; } #spectrogram { height: 170px; } #history { height: 190px; }
+  #scrub { width: 100%; margin-top: 4px; }
+  aside { display: grid; gap: 10px; align-content: start; }
+  #reading .big { font-size: 38px; font-weight: 700; text-align: center; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  #reading .sub { text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 2px 0; } td:nth-child(2) { text-align: right; } td:nth-child(3) { width: 18px; text-align: right; }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); } .dim { color: var(--dim); }
+  #log { height: 160px; overflow-y: auto; margin: 0; font: 11px ui-monospace, monospace; color: var(--dim); white-space: pre-wrap; }
+  .help { color: var(--dim); font-size: 12px; line-height: 1.45; }
+  .code { font: 11px ui-monospace, monospace; white-space: pre-wrap; margin: 6px 0; padding: 6px; background: #0c0f13; border-radius: 4px; }
+  #calibTable { font-size: 12px; }
+  #calibTable th { color: var(--dim); font-weight: 400; text-align: right; }
+  #calibTable td { text-align: right; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 5px 0; }
+  button.stop { color: var(--bad); border-color: var(--bad); font-weight: 600; }
+  .navpad { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .navpad > button { font-size: 16px; padding: 6px 12px; }
+  .navnote { min-width: 64px; text-align: center; font-size: 28px; font-weight: 700; }
+  .navnote sub { font-size: 15px; }
+  button.push { margin-left: auto; font-weight: 600; padding: 8px 14px; }
+  .screenword { text-align: center; font-weight: 600; letter-spacing: 0.06em; margin: 2px 0 6px; }
+  #moves { font-size: 11px; margin: 6px 0 4px; }
+  #moves th { color: var(--dim); font-weight: 400; text-align: right; }
+  #moves td { text-align: right; padding: 1px 0; width: auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group">
+    <button id="connect">Connect</button>
+    <button id="open">Open file…</button>
+    <input id="file" type="file" accept=".txt,.csv" hidden>
+  </div>
+  <div class="group" id="strings"></div>
+  <div class="group">
+    Span <select id="span">
+      <option value="0.05">50 ms</option><option value="0.25" selected>250 ms</option>
+      <option value="1">1 s</option><option value="5">5 s</option><option value="all">whole capture</option>
+    </select>
+    <button id="trigger" class="on" title="Align the waveform on a rising zero crossing (spans up to 250 ms)">Trigger</button>
+  </div>
+  <div class="group">
+    <button id="capture" disabled title="Single shot, like a scope: wait for a pluck, record, then hold the result (Space)">Capture</button>
+    Level <select id="level" title="Trigger when a sample is this many ADC codes away from the bias">
+      <option value="50">±50</option><option value="100" selected>±100</option>
+      <option value="200">±200</option><option value="400">±400</option>
+    </select>
+    Length <select id="length">
+      <option value="1">1 s</option><option value="2">2 s</option>
+      <option value="5" selected>5 s</option><option value="10">10 s</option>
+    </select>
+  </div>
+  <div class="group">
+    <button id="pause" disabled>Pause</button>
+    <button id="save" disabled>Save recording…</button>
+    <button id="sessionRec" disabled title="Record every pitch reading, move, calibration and tuning event (not the raw
+audio) with timestamps, then save it for tools/session_report.py">● Record session</button>
+  </div>
+  <div class="group"><span id="status">Not connected. Use Chrome or Edge.</span></div>
+</header>
+
+<main>
+  <div class="plots">
+    <section>
+      <h2>Waveform (raw ADC codes, what the pitch detector receives) <span id="waveInfo"></span></h2>
+      <canvas id="wave"></canvas>
+      <input id="scrub" type="range" min="0" max="0" value="0" disabled title="Pause (or open a file) to scrub through the buffer">
+    </section>
+    <section>
+      <h2>Spectrum of the analysis window (2048 samples, Hann) <span id="specInfo"></span></h2>
+      <canvas id="spectrum"></canvas>
+    </section>
+    <section>
+      <h2>Spectrogram <span>dashed: target harmonics</span></h2>
+      <canvas id="spectrogram"></canvas>
+    </section>
+    <section>
+      <h2>History: RMS vs gate, firmware pitch readings <span id="historyInfo"></span></h2>
+      <canvas id="history"></canvas>
+    </section>
+  </div>
+
+  <aside>
+    <section id="reading">
+      <h2>Firmware reading <span id="readingAge"></span></h2>
+      <div class="big" id="cents">–</div>
+      <div class="sub" id="readingDetail">connect to see the tuner's own result</div>
+    </section>
+    <section id="device">
+      <h2>Device control <span id="deviceState">not connected</span></h2>
+      <div class="navpad" title="Same as the device's 5-way nav switch">
+        <button id="navLeft" disabled title="Nav left: previous string (← key). Ignored while tuning, like the switch.">◀</button>
+        <div id="navNote" class="navnote">–</div>
+        <button id="navRight" disabled title="Nav right: next string (→ key). Ignored while tuning, like the switch.">▶</button>
+        <button id="navPush" class="push" disabled title="Nav push (key a): start tuning / cancel / next string / clear fault">● Push</button>
+      </div>
+      <div id="screenWord" class="screenword dim" title="The status word the device's LCD is showing">–</div>
+      <div class="row">
+        <button id="stop" class="stop" disabled title="Stop the motor now and go idle; also clears a fault (key s or Esc)">Stop</button>
+        <button id="lcd" disabled title="Pause / resume the device's LCD updates, to see if display traffic adds noise">LCD on</button>
+      </div>
+      <div class="row">
+        <button id="jogMinus" disabled title="Jog backwards (key j). Only when IDLE.">◀ Jog −</button>
+        <select id="jogAmount" title="Encoder counts per jog (4550 counts = one output turn)">
+          <option value="10">10</option><option value="50">50</option><option value="100" selected>100</option>
+          <option value="250">250</option><option value="500">500</option><option value="1140">1140 (¼ turn)</option>
+        </select>
+        <button id="jogPlus" disabled title="Jog forwards (key k). Only when IDLE.">Jog + ▶</button>
+        <span id="jogDegrees" class="dim"></span>
+      </div>
+      <div class="row">
+        <button id="testMinus" disabled title="Drive backwards for 0.5 s with no encoder checks; reports the counts seen">◀ Test 0.5 s</button>
+        <button id="testPlus" disabled title="Drive forwards for 0.5 s with no encoder checks; reports the counts seen">Test 0.5 s ▶</button>
+        <span>Encoder <b id="encoder">–</b></span>
+      </div>
+      <div class="row">
+        <button id="overshootTest" disabled title="Jogs back and forth (net zero) and measures the coast after braking in each
+direction. Tuner on a peg, string at pitch, device IDLE.">Overshoot test</button>
+        <select id="overshootSize" title="Jog size for the test">
+          <option value="100">100</option><option value="300" selected>300</option><option value="600">600</option>
+        </select>
+        <span id="overshootResult" class="dim"></span>
+      </div>
+      <table id="moves"></table>
+    </section>
+    <section id="calibration">
+      <h2>Calibrate string <span id="calibState" class="dim"></span></h2>
+      <div class="row">
+        <button id="calibStart" disabled title="Measure cents per encoder count and the tightening direction for the selected string">Calibrate E2</button>
+        Jog <select id="calibCounts" title="Encoder counts to move between the two plucks">
+          <option value="200">200</option><option value="300" selected>300</option><option value="500">500</option>
+        </select>
+        <button id="calibCancel" disabled>Cancel</button>
+      </div>
+      <table id="calibTable"></table>
+      <pre id="calibConfig" class="code"></pre>
+      <div class="row"><button id="calibCopy" disabled>Copy for config.h</button></div>
+      <div class="help">Tuner on this string's peg, string roughly in tune, device IDLE. Pluck and let it ring; the
+        viewer waits for a steady pitch, jogs the motor, then asks for a second pluck. Results stay in this browser;
+        paste the two lines into <code>main/config.h</code> and reflash. <code>/*?*/</code> = not calibrated yet.</div>
+    </section>
+    <section id="attemptsPanel">
+      <h2>Tuning attempts <span id="attemptSummary" class="dim"></span></h2>
+      <table id="attempts"></table>
+    </section>
+    <section>
+      <h2>Front-end health (current window)</h2>
+      <table id="stats"></table>
+    </section>
+    <section>
+      <h2>Device log</h2>
+      <pre id="log"></pre>
+    </section>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+// ------------------------------------------------------------------ constants
+const ADC_MAX = 4095, ADC_MID = 2048, CLIP_LOW = 50, CLIP_HIGH = 4045;  // match main/config.h
+const ADC_FULL_SCALE_V = 3.3;      // only for approximate volt labels and scope CSV import
+const WINDOW = 2048, HOP = 512;    // match tuner_core/window.h
+const FFT_SIZE = 8192;             // 2048 samples zero-padded for a smoother spectrum
+const NOTES = { E2: 82.41, A2: 110.00, D3: 146.83, G3: 196.00, B3: 246.94, E4: 329.63 };
+const MAINS_HZ = 60;               // hum level shown in Front-end health (50 in Europe)
+const IN_TUNE_CENTS = 5;           // match tuner_core/tuning.h
+const AFE_LOW_HZ = 34, AFE_HIGH_HZ = 1560;   // front end Rev 2 passband
+const BUFFER_SECONDS = 60, HISTORY_SECONDS = 20;
+const PRETRIGGER_SECONDS = 0.25;   // kept before the capture trigger, to see the attack
+const QUIET_SECONDS = 0.1;         // signal must be quiet this long before a capture can trigger
+const SPEC_MIN_HZ = 30, SPEC_MAX_HZ = 4000, SPECTRO_MAX_HZ = 2000, SPECTRO_ROWS = 200;
+
+// Replaced by the firmware's "C" line when the stream starts.
+let cfg = { fs: 8000, gate: 0.02, yinThreshold: 0.15, minConfidence: 0.85 };
+
+// ------------------------------------------------------------------ state
+const state = {
+  mode: "idle",        // "idle" | "live" | "file"
+  paused: false,
+  target: "E2",
+  viewEnd: 0,          // absolute sample index the display ends at
+  fileName: "",
+  capture: null,       // single-shot capture, see armCapture()
+};
+
+// Ring buffer of raw ADC codes with absolute indexing.
+class SampleStore {
+  constructor(capacity) { this.buf = new Uint16Array(capacity); this.total = 0; }
+  get first() { return Math.max(0, this.total - this.buf.length); }
+  push(values) { for (const v of values) this.buf[this.total++ % this.buf.length] = v; }
+  at(i) { return this.buf[i % this.buf.length]; }
+  // Samples [end - n, end) as floats in −1…+1 (same scaling as the firmware), mean removed.
+  window(end, n) {
+    const x = new Float32Array(n);
+    let mean = 0;
+    for (let k = 0; k < n; k++) {
+      const i = end - n + k;
+      x[k] = i >= this.first && i < this.total ? (this.at(i) - ADC_MID) / ADC_MID : 0;
+      mean += x[k];
+    }
+    mean /= n;
+    for (let k = 0; k < n; k++) x[k] -= mean;
+    return { x, mean };
+  }
+}
+
+let store = new SampleStore(BUFFER_SECONDS * cfg.fs);
+let hops = [];       // per-hop analysis: { end, rms, column (Uint8Array spectrogram column) }
+let readings = [];   // firmware P lines: { end, note, valid, freq, cents, conf, rms, clipped, time }
+let nextHopEnd = WINDOW;
+let rateLog = [];    // [performance.now(), store.total] for the received sample rate
+
+function resetData(capacity) {
+  store = new SampleStore(capacity);
+  hops = []; readings = []; rateLog = [];
+  nextHopEnd = WINDOW;
+  state.viewEnd = 0;
+  state.capture = null;
+}
+
+// The fixed range being inspected (a file or a finished capture), or null while live.
+function heldRange() {
+  if (state.mode === "file") return [store.first, store.total];
+  if (state.capture?.phase === "done") return [state.capture.start, state.capture.end];
+  return null;
+}
+
+// ------------------------------------------------------------------ FFT (radix-2, in place)
+const fftRe = new Float64Array(FFT_SIZE), fftIm = new Float64Array(FFT_SIZE);
+const hann = Float32Array.from({ length: WINDOW }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (WINDOW - 1)));
+const hannGain = hann.reduce((a, b) => a + b, 0) / 2;  // so a full-scale sine reads 0 dBFS
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {       // bit-reversal permutation
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {   // butterflies
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+}
+
+// Magnitude spectrum in dBFS of a mean-removed window. Returns Float32Array(FFT_SIZE / 2).
+function spectrumDb(x) {
+  fftRe.fill(0); fftIm.fill(0);
+  for (let i = 0; i < x.length; i++) fftRe[i] = x[i] * hann[i];
+  fft(fftRe, fftIm);
+  const db = new Float32Array(FFT_SIZE / 2);
+  for (let k = 0; k < db.length; k++) {
+    db[k] = 20 * Math.log10(Math.hypot(fftRe[k], fftIm[k]) / hannGain + 1e-9);
+  }
+  return db;
+}
+const binHz = () => cfg.fs / FFT_SIZE;
+const dbAt = (db, hz) => db[Math.round(hz / binHz())] ?? -120;
+
+// ------------------------------------------------------------------ per-hop analysis
+// Mirrors the firmware: every HOP samples, look at the latest WINDOW samples.
+function analyzeNewHops() {
+  while (store.total >= nextHopEnd) {
+    const end = nextHopEnd;
+    nextHopEnd += HOP;
+    if (end - WINDOW < store.first) continue;
+    const { x } = store.window(end, WINDOW);
+    let sumSq = 0;
+    for (const v of x) sumSq += v * v;
+    hops.push({ end, rms: Math.sqrt(sumSq / x.length), column: spectrogramColumn(spectrumDb(x)) });
+  }
+  while (hops.length && hops[0].end - WINDOW < store.first) hops.shift();
+  while (readings.length && readings[0].end < store.first) readings.shift();
+}
+
+// Log-frequency column for the spectrogram: SPECTRO_ROWS values 0…255 (−80…−20 dBFS).
+const rowHz = i => SPEC_MIN_HZ * Math.pow(SPECTRO_MAX_HZ / SPEC_MIN_HZ, i / (SPECTRO_ROWS - 1));
+function spectrogramColumn(db) {
+  const col = new Uint8Array(SPECTRO_ROWS);
+  for (let r = 0; r < SPECTRO_ROWS; r++) {
+    const v = (dbAt(db, rowHz(r)) + 80) / 60;
+    col[r] = Math.max(0, Math.min(255, v * 255));
+  }
+  return col;
+}
+
+// ------------------------------------------------------------------ single-shot capture
+// Like a scope's "Single": wait until the signal is quiet, trigger when a sample is more than
+// `level` codes from the bias, keep PRETRIGGER_SECONDS before it plus `seconds` after, then hold.
+function armCapture() {
+  const n = Math.min(store.total - store.first, cfg.fs / 2);
+  state.capture = {
+    phase: "armed",    // "armed" → "recording" → "done"
+    level: +document.getElementById("level").value,
+    seconds: +document.getElementById("length").value,
+    bias: n > 0 ? ADC_MID + store.window(store.total, n).mean * ADC_MID : null,
+    quiet: 0,          // consecutive samples within ±level
+    trigger: 0, start: 0, end: 0,
+  };
+  state.paused = false;
+  setStatus(`Capture armed: trigger at ±${state.capture.level} codes from the bias.`);
+}
+
+// Leave a finished capture and go back to live view.
+function releaseCapture() {
+  if (state.capture?.phase === "done") document.getElementById("span").value = state.capture.prevSpan;
+  state.capture = null;
+  state.paused = false;
+}
+
+// Called with the number of samples just added to the store.
+function checkCapture(count) {
+  const cap = state.capture;
+  if (!cap || cap.phase === "done") return;
+  if (cap.phase === "armed") {
+    for (let i = store.total - count; i < store.total; i++) {
+      const v = store.at(i);
+      if (cap.bias === null) cap.bias = v;
+      if (Math.abs(v - cap.bias) <= cap.level) {
+        cap.quiet++;
+        cap.bias += (v - cap.bias) / 1000;   // follow slow drift of the bias
+      } else if (cap.quiet >= QUIET_SECONDS * cfg.fs) {
+        cap.phase = "recording";
+        cap.trigger = i;
+        cap.start = Math.max(store.first, i - Math.round(PRETRIGGER_SECONDS * cfg.fs));
+        cap.end = i + Math.round(cap.seconds * cfg.fs);
+        setStatus(`Triggered: recording ${cap.seconds} s…`);
+        break;
+      } else {
+        cap.quiet = 0;   // still ringing from an earlier pluck
+      }
+    }
+  }
+  if (cap.phase === "recording" && store.total >= cap.end) {
+    cap.phase = "done";
+    state.paused = true;
+    state.viewEnd = Math.min(cap.end, cap.trigger + WINDOW);   // spectrum of the first window after the pluck
+    const span = document.getElementById("span");
+    cap.prevSpan = span.value;
+    span.value = "all";
+    setStatus(`Captured ${(cap.end - cap.start) / cfg.fs} s. Scrub to inspect, Save recording, or Capture again.`);
+    updateControls();
+  }
+}
+
+function captureButtonText() {
+  const cap = state.capture;
+  if (!cap) return "Capture";
+  if (cap.phase === "armed") return cap.quiet >= QUIET_SECONDS * cfg.fs ? "Armed: pluck now" : "Waiting for quiet…";
+  if (cap.phase === "recording") return `Recording ${((store.total - cap.trigger) / cfg.fs).toFixed(1)} s`;
+  return "Capture again";
+}
+
+function onCaptureButton() {
+  if (state.mode !== "live") return;
+  if (state.capture && state.capture.phase !== "done") {
+    state.capture = null;
+    setStatus("Capture cancelled.");
+  } else {
+    releaseCapture();
+    armCapture();
+  }
+  updateControls();
+}
+
+// ------------------------------------------------------------------ serial (Web Serial)
+let port = null, writer = null, reader = null, pipeDone = null, lastSampleTime = 0;
+
+async function connect() {
+  if (!("serial" in navigator)) { setStatus("Web Serial needs Chrome or Edge (desktop)."); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });   // baud is ignored by the S3's native USB
+  } catch (e) { setStatus("Connect cancelled: " + e.message); port = null; return; }
+
+  resetData(BUFFER_SECONDS * cfg.fs);
+  state.mode = "live"; state.paused = false;
+  writer = port.writable.getWriter();
+  lastSampleTime = performance.now();
+  await send("r" + stringDigit(state.target));
+  updateControls();
+  readLoop();
+}
+
+async function disconnect() {
+  try { await send("x"); } catch { /* port may already be gone */ }
+  try { await reader?.cancel(); await pipeDone; } catch { }
+  try { writer?.releaseLock(); await port?.close(); } catch { }
+  port = writer = reader = pipeDone = null;
+  state.mode = "idle";
+  device = null;
+  if (calib) cancelCalibration("disconnected");
+  if (state.capture?.phase !== "done") state.capture = null;   // a finished capture can still be saved
+  updateControls();
+  setStatus("Disconnected.");
+}
+
+async function send(text) { if (writer) await writer.write(new TextEncoder().encode(text)); }
+const stringDigit = note => String(Object.keys(NOTES).indexOf(note) + 1);
+
+async function readLoop() {
+  const decoder = new TextDecoderStream();
+  pipeDone = port.readable.pipeTo(decoder.writable).catch(() => {});
+  reader = decoder.readable.getReader();
+  let pending = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += value;
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      for (const line of lines) handleLine(line.replace(/\r$/, ""));
+    }
+  } catch (e) {
+    setStatus("Serial error: " + e.message);
+  }
+  if (state.mode === "live") disconnect();
+}
+
+function handleLine(line) {
+  const parts = line.trim().split(/\s+/);
+  if (session.on && parts[0] !== "S") session.lines.push(`${(performance.now() - session.t0).toFixed(1)}\t${line}`);
+  if (parts[0] === "S") {
+    if (state.paused) return;
+    const values = parts.slice(1).map(Number).filter(v => Number.isInteger(v) && v >= 0 && v <= ADC_MAX);
+    store.push(values);
+    lastSampleTime = performance.now();
+    analyzeNewHops();
+    checkCapture(values.length);
+  } else if (parts[0] === "P" && parts.length === 8) {
+    const [, note, valid, freq, cents, conf, rms, clipped] = parts;
+    calibReading(note, valid === "1", +cents);     // calibration keeps working while the display is paused
+    if (state.paused) return;
+    readings.push({ end: store.total, note, valid: valid === "1", freq: +freq, cents: +cents,
+                    conf: +conf, rms: +rms, clipped: clipped === "1", time: performance.now() });
+    if (note !== state.target && note in NOTES) { state.target = note; updateControls(); }
+  } else if (parts[0] === "T" && parts.length >= 5) {     // device state (not affected by Pause)
+    const [, devState, note, signal] = parts, fault = parts.slice(4).join(" ");
+    device = { state: devState, note, signal, fault: fault === "-" ? "" : fault };
+    if (note !== state.target && note in NOTES) state.target = note;
+    updateControls();
+  } else if (parts[0] === "E" && parts.length === 2) {    // live encoder count
+    document.getElementById("encoder").textContent = parts[1];
+  } else if (parts[0] === "M" && parts.length >= 5) {     // motor move result
+    const [, commanded, moved, ms] = parts.map(Number);
+    moves.unshift({ commanded, moved, ms, result: parts.slice(4).join(" ") });
+    moves.length = Math.min(moves.length, MOVES_SHOWN);
+    renderMoves();
+    calibMove(parts.slice(4).join(" "), moved);
+    if (moveWaiter) { const done = moveWaiter; moveWaiter = null; done({ commanded, moved, ms, result: parts.slice(4).join(" ") }); }
+  } else if (parts[0] === "C" && parts.length >= 5) {
+    cfg = { fs: +parts[1], gate: +parts[2], yinThreshold: +parts[3], minConfidence: +parts[4],
+            brakeLead: parts.length > 5 ? +parts[5] : null, settleMs: parts.length > 6 ? +parts[6] : null,
+            onsetMs: parts.length > 7 ? +parts[7] : null };
+  } else if (parts[0] === "K" && parts.length === 5) {     // effect of one tuning move
+    const [, note, moved, before, after] = parts;
+    if (+moved !== 0) (tuningK[note] ??= []).push((+after - +before) / +moved);
+    renderCalibration();
+  } else if (parts[0] === "A" && parts.length >= 7) {     // tuning attempt event
+    const [, note, event, nMoves, counts, ms, cents] = parts;
+    if (event !== "START") {
+      attempts.unshift({ note, event, moves: +nMoves, counts: +counts, s: +ms / 1000, cents: +cents,
+                         reason: parts.slice(7).join(" ") });
+      renderAttempts();
+    }
+  } else if (line.trim()) {
+    addLog(line.replace(/\x1b\[[0-9;]*m/g, ""));   // strip ESP_LOG colors
+  }
+}
+
+// If samples stop (e.g. the board reset when the port opened), ask for the stream again.
+setInterval(() => {
+  if (state.mode === "live" && !state.paused && performance.now() - lastSampleTime > 1500) {
+    send("r" + stringDigit(state.target)).catch(() => {});
+    lastSampleTime = performance.now();
+    setStatus("No samples: re-requested the stream (is the tuner firmware running?)");
+  }
+}, 500);
+
+// ------------------------------------------------------------------ device control (motor, arm)
+const COUNTS_PER_TURN = 4550, MOVES_SHOWN = 8;
+let device = null;   // last T line: { state, note, signal, fault }
+let moves = [];      // last M lines, newest first
+
+function jog(direction) {
+  if (state.mode !== "live") return;
+  send(`J${direction * +document.getElementById("jogAmount").value}\n`).catch(() => {});
+}
+
+function stopMotor() { if (state.mode === "live") send("s").catch(() => {}); }
+function armDevice() { if (state.mode === "live") send("a").catch(() => {}); }   // = nav push
+function navStep(direction) { if (state.mode === "live") send(direction < 0 ? "<" : ">").catch(() => {}); }
+
+// What the device's LCD shows below the note (matches main/display.c), and what a push does next.
+function screenWord(d) {
+  if (d.state === "FAULT") return [d.fault || "FAULT", "bad"];
+  if (d.state === "IDLE") return ["PUSH TO TUNE", "dim"];
+  if (d.state === "MOVE") return ["TUNING", "warn"];
+  if (d.state === "IN_TUNE") return ["IN TUNE", "good"];
+  return [d.signal === "QUIET" ? "PLUCK" : d.signal === "NO_PITCH" ? "NO PITCH" : "LISTENING", "warn"];
+}
+const PUSH_ACTION = { IDLE: "tune", LISTEN: "cancel", MOVE: "cancel", IN_TUNE: "next string", FAULT: "clear fault" };
+
+function renderMoves() {
+  const rows = moves.map(m => {
+    if (m.result === "TEST") {   // commanded = ±ms; the sign is the drive direction
+      const speed = m.ms > 0 ? Math.round(Math.abs(m.moved) / m.ms * 1000) : 0;
+      const reversed = m.moved * m.commanded < 0;
+      const verdict = m.moved === 0 ? "TEST 0 counts" : reversed ? "TEST reversed" : "TEST ok";
+      const cls = m.moved === 0 ? "bad" : reversed ? "warn" : "good";
+      return `<tr><td>test ${m.commanded < 0 ? "◀" : "▶"}</td><td>${m.moved > 0 ? "+" : ""}${m.moved}</td><td></td>` +
+             `<td>${m.ms}</td><td>${speed}</td><td class="${cls}" title="${reversed ? "counts go against the drive: swap PIN_ENC_A / PIN_ENC_B" : ""}">${verdict}</td></tr>`;
+    }
+    const sign = Math.sign(m.commanded) || 1;
+    const over = (m.moved - m.commanded) * sign;
+    // Counts per second while the motor was on: a finished move reached `commanded` at that moment.
+    const travelled = m.result === "DONE" ? Math.abs(m.commanded) : Math.abs(m.moved);
+    const speed = m.ms > 0 ? Math.round(travelled / m.ms * 1000) : 0;
+    const cls = m.result === "DONE" ? "good" : m.result === "CANCELLED" ? "warn" : "bad";
+    return `<tr><td>${m.commanded > 0 ? "+" : ""}${m.commanded}</td><td>${m.moved > 0 ? "+" : ""}${m.moved}</td>` +
+           `<td>${over > 0 ? "+" : ""}${over}</td><td>${m.ms}</td><td>${speed}</td><td class="${cls}">${m.result}</td></tr>`;
+  });
+  document.getElementById("moves").innerHTML = moves.length
+    ? `<tr><th>cmd</th><th>moved</th><th>over</th><th>ms</th><th>counts/s</th><th>result</th></tr>${rows.join("")}`
+    : "";
+}
+
+function updateDevicePanel() {
+  const live = state.mode === "live", idle = !device || device.state === "IDLE";
+  const label = document.getElementById("deviceState");
+  if (!live) {
+    label.textContent = "not connected"; label.className = "dim";
+  } else if (!device) {
+    label.textContent = "waiting for device…"; label.className = "dim";
+  } else {
+    label.textContent = device.fault ? `FAULT: ${device.fault}` : `${device.state} · ${device.note}`;
+    label.className = device.fault ? "bad" : device.state === "IDLE" ? "dim" : "warn";
+  }
+  const tuningNow = device && (device.state === "LISTEN" || device.state === "MOVE");
+  const note = device ? device.note : state.target;
+  document.getElementById("navNote").innerHTML = `${note[0]}<sub>${note[1]}</sub>`;
+  document.getElementById("navNote").className = "navnote" + (device && device.state === "IN_TUNE" ? " good" : "");
+  document.getElementById("navLeft").disabled = !live || tuningNow;
+  document.getElementById("navRight").disabled = !live || tuningNow;
+  document.getElementById("navPush").disabled = !live;
+  document.getElementById("navPush").textContent = `● Push: ${device ? PUSH_ACTION[device.state] || "push" : "push"}`;
+  const [word, wordClass] = live && device ? screenWord(device) : ["–", "dim"];
+  document.getElementById("screenWord").textContent = word;
+  document.getElementById("screenWord").className = `screenword ${wordClass}`;
+  document.getElementById("stop").disabled = !live;
+  document.getElementById("lcd").disabled = !live;
+  document.getElementById("jogMinus").disabled = !live || !idle;
+  document.getElementById("jogPlus").disabled = !live || !idle;
+  document.getElementById("testMinus").disabled = !live || !idle;
+  document.getElementById("testPlus").disabled = !live || !idle;
+  if (!live) document.getElementById("encoder").textContent = "–";
+  const counts = +document.getElementById("jogAmount").value;
+  document.getElementById("jogDegrees").textContent = `≈ ${(counts / COUNTS_PER_TURN * 360).toFixed(1)}°`;
+}
+
+// ------------------------------------------------------------------ calibration (k and tightening direction)
+// Pluck → steady reading → jog N counts → pluck → steady reading. k = |Δcents / counts moved|; the sign
+// says whether positive motor counts tighten (TIGHTEN_SIGN +1) or loosen (−1).
+const DEFAULT_SIGN = { E2: +1, A2: +1, D3: +1, G3: -1, B3: -1, E4: -1 };   // match main/config.h
+const DEFAULT_K = 0.1;                                                    // match main/config.h
+const STABLE_READINGS = 5, STABLE_SPAN_CENTS = 1.5, MIN_CHANGE_CENTS = 3;
+let calib = null;   // { note, counts, phase: "before" | "moving" | "after", recent, before, moved }
+let calibResults = JSON.parse(localStorage.getItem("tunerCalibration") || "{}");
+
+function calibSay(text, cls = "warn") {
+  const e = document.getElementById("calibState");
+  e.textContent = text; e.className = cls;
+}
+
+function startCalibration() {
+  if (state.mode !== "live" || calib) return;
+  if (!device || device.state !== "IDLE") { calibSay("device must be IDLE: press Stop first", "bad"); return; }
+  calib = { note: state.target, counts: +document.getElementById("calibCounts").value, phase: "before", recent: [] };
+  calibSay(`pluck ${calib.note} and let it ring`);
+  updateCalibPanel();
+}
+
+function cancelCalibration(message = "cancelled") {
+  calib = null;
+  calibSay(message, "dim");
+  updateCalibPanel();
+}
+
+// Wait for a steady pitch: the last few valid readings of one pluck agree (this skips the attack glide).
+function calibReading(note, valid, cents) {
+  if (!calib || calib.phase === "moving" || note !== calib.note) return;
+  if (!valid) { calib.recent = []; return; }
+  calib.recent.push(cents);
+  if (calib.recent.length > STABLE_READINGS) calib.recent.shift();
+  if (calib.recent.length < STABLE_READINGS) return;
+  if (Math.max(...calib.recent) - Math.min(...calib.recent) > STABLE_SPAN_CENTS) return;
+  const steady = [...calib.recent].sort((a, b) => a - b)[Math.floor(STABLE_READINGS / 2)];
+  if (calib.phase === "before") {
+    calib.before = steady;
+    calib.phase = "moving";
+    calib.recent = [];
+    calibSay(`${calib.note} at ${steady.toFixed(1)} c; moving ${calib.counts} counts…`);
+    send(`J${calib.counts}\n`).catch(() => cancelCalibration("could not send the jog"));
+  } else {
+    finishCalibration(steady);
+  }
+}
+
+function calibMove(result, moved) {
+  if (!calib || calib.phase !== "moving") return;
+  if (result !== "DONE") { cancelCalibration(`move ${result}: calibration stopped`); return; }
+  calib.moved = moved;
+  calib.phase = "after";
+  calib.recent = [];
+  calibSay(`moved ${moved > 0 ? "+" : ""}${moved} counts: pluck ${calib.note} again`);
+}
+
+function finishCalibration(after) {
+  const { note, before, moved } = calib;
+  const change = after - before;
+  calib = null;
+  if (Math.abs(change) < MIN_CHANGE_CENTS) {
+    calibSay(`pitch changed only ${change.toFixed(1)} c: is the motor gripping the peg? Not saved`, "bad");
+  } else {
+    const kMotor = change / moved;
+    calibResults[note] = { k: Math.abs(kMotor), sign: kMotor > 0 ? +1 : -1, change, moved };
+    localStorage.setItem("tunerCalibration", JSON.stringify(calibResults));
+    calibSay(`${note}: k ${Math.abs(kMotor).toFixed(3)} c/count, tighten sign ${kMotor > 0 ? "+1" : "−1"}`, "good");
+  }
+  renderCalibration();
+  updateCalibPanel();
+}
+
+function renderCalibration() {
+  const notes = Object.keys(NOTES);
+  const fmtSigned = v => `${v > 0 ? "+" : ""}${v}`;
+  const rows = notes.filter(n => calibResults[n] || tuningK[n]?.length).map(n => {
+    const r = calibResults[n];
+    const seen = tuningK[n] ?? [];
+    const med = seen.length ? [...seen].sort((a, b) => a - b)[Math.floor(seen.length / 2)] : null;
+    const seenText = med === null ? "–" : `${med.toFixed(3)} (${seen.length})${med < 0 ? " ⚠ sign" : ""}`;
+    return `<tr><td>${n}</td><td>${r ? r.k.toFixed(3) : "–"}</td><td>${r ? (r.sign > 0 ? "+1" : "−1") : "–"}</td>` +
+           `<td>${r ? fmtSigned(r.moved) : "–"}</td><td>${r ? fmtSigned(+r.change.toFixed(1)) : "–"}</td>` +
+           `<td title="median of the k measured on each tuning move (count); negative = the pitch moved the wrong way">${seenText}</td></tr>`;
+  });
+  document.getElementById("calibTable").innerHTML = rows.length
+    ? `<tr><th>string</th><th>k c/count</th><th>tighten</th><th>moved</th><th>Δ cents</th><th>k in tuning</th></tr>${rows.join("")}` : "";
+  const signs = notes.map(n => calibResults[n] ? (calibResults[n].sign > 0 ? "+1" : "-1")
+                                               : `${DEFAULT_SIGN[n] > 0 ? "+1" : "-1"}/*?*/`);
+  const ks = notes.map(n => calibResults[n] ? `${calibResults[n].k.toFixed(4)}f` : `${DEFAULT_K}f/*?*/`);
+  document.getElementById("calibConfig").textContent =
+    `static const int TIGHTEN_SIGN[NUM_STRINGS] = {${signs.join(", ")}};\n` +
+    `static const float K_CENTS_PER_COUNT[NUM_STRINGS] = {${ks.join(", ")}};`;
+  document.getElementById("calibCopy").disabled = !notes.some(n => calibResults[n]);
+}
+
+function updateCalibPanel() {
+  const live = state.mode === "live";
+  const start = document.getElementById("calibStart");
+  start.textContent = `Calibrate ${state.target}`;
+  start.disabled = !live || !!calib;
+  document.getElementById("calibCancel").disabled = !calib;
+}
+
+// ------------------------------------------------------------------ tuning attempts (A records)
+let attempts = [];   // newest first
+let tuningK = {};    // note → k measured on each tuning move (K records)
+
+function renderAttempts() {
+  const rows = attempts.slice(0, 12).map(a => {
+    const cls = a.event === "IN_TUNE" ? "good" : a.event === "FAULT" ? "bad" : "warn";
+    const label = a.event === "FAULT" ? a.reason || "FAULT" : a.event.replace("_", " ");
+    const cents = Number.isFinite(a.cents) ? `${a.cents > 0 ? "+" : ""}${a.cents.toFixed(1)}` : "–";
+    return `<tr><td>${a.note}</td><td class="${cls}">${label}</td><td>${a.moves}</td><td>${a.s.toFixed(1)}</td><td>${cents}</td></tr>`;
+  });
+  document.getElementById("attempts").innerHTML = rows.length
+    ? `<tr><th>string</th><th>result</th><th>moves</th><th>time s</th><th>final c</th></tr>${rows.join("")}` : "";
+  const ok = attempts.filter(a => a.event === "IN_TUNE");
+  const med = v => v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN;
+  document.getElementById("attemptSummary").textContent = attempts.length
+    ? `in tune ${ok.length}/${attempts.length}` + (ok.length ? ` · median ${med(ok.map(a => a.s)).toFixed(1)} s, ` +
+      `${med(ok.map(a => a.moves))} moves` : "") : "";
+}
+
+// ------------------------------------------------------------------ session recorder
+// Every text record except raw audio, with milliseconds since the recording started. For tools/session_report.py.
+const session = { on: false, t0: 0, lines: [] };
+
+async function toggleSession() {
+  const button = document.getElementById("sessionRec");
+  if (!session.on) {
+    Object.assign(session, { on: true, t0: performance.now(), lines: [] });
+    session.lines.push(`0.0\tC ${cfg.fs} ${cfg.gate} ${cfg.yinThreshold} ${cfg.minConfidence} ${cfg.brakeLead ?? ""} ` +
+                       `${cfg.settleMs ?? ""} ${cfg.onsetMs ?? ""}`.trim());
+    button.classList.add("on");
+    button.textContent = "■ Save session";
+    return;
+  }
+  session.on = false;
+  button.classList.remove("on");
+  button.textContent = "● Record session";
+  const text = session.lines.join("\n") + "\n";
+  const name = `session_${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.log`;
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName: name, id: "sessions",
+        types: [{ description: "Tuner session", accept: { "text/plain": [".log"] } }] });
+      const out = await handle.createWritable();
+      await out.write(text); await out.close();
+      setStatus(`Saved ${session.lines.length} records as ${handle.name}`);
+    } catch { /* cancelled */ }
+  } else {
+    Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text])), download: name }).click();
+  }
+}
+
+// ------------------------------------------------------------------ overshoot test
+// Alternating jogs (net zero) at the selected size; reports the coast after braking in each direction.
+let moveWaiter = null;   // resolves with the next M record
+const nextMove = () => new Promise((resolve, reject) => {
+  moveWaiter = resolve;
+  setTimeout(() => { if (moveWaiter === resolve) { moveWaiter = null; reject(new Error("no move result")); } }, 6000);
+});
+
+async function overshootTest() {
+  const out = document.getElementById("overshootResult");
+  if (state.mode !== "live" || !device || device.state !== "IDLE") { out.textContent = "device must be IDLE"; return; }
+  const size = +document.getElementById("overshootSize").value, reps = 4;
+  const over = { "+": [], "−": [] }, speed = { "+": [], "−": [] };
+  document.getElementById("overshootTest").disabled = true;
+  try {
+    for (let i = 0; i < 2 * reps; i++) {
+      const dir = i % 2 ? -1 : 1;
+      out.textContent = `move ${i + 1}/${2 * reps}…`;
+      const wait = nextMove();
+      await send(`J${dir * size}\n`);
+      const m = await wait;
+      if (m.result !== "DONE") { out.textContent = `stopped: ${m.result}`; return; }
+      over[dir > 0 ? "+" : "−"].push((m.moved - m.commanded) * dir);
+      speed[dir > 0 ? "+" : "−"].push(Math.abs(m.commanded) / m.ms * 1000);
+      await new Promise(r => setTimeout(r, 400));   // let the string and motor settle between moves
+    }
+    const stats = v => {
+      const mean = v.reduce((a, b) => a + b, 0) / v.length;
+      return { mean, sd: Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length) };
+    };
+    const up = stats(over["+"]), down = stats(over["−"]), all = stats([...over["+"], ...over["−"]]);
+    const lead = cfg.brakeLead ?? 30;
+    out.textContent = `over + ${up.mean.toFixed(0)}±${up.sd.toFixed(0)}, − ${down.mean.toFixed(0)}±${down.sd.toFixed(0)} counts ` +
+                      `· ${Math.round(stats(speed["+"]).mean)}/${Math.round(stats(speed["−"]).mean)} c/s ` +
+                      `→ BRAKE_LEAD_COUNTS ≈ ${Math.max(0, Math.round(lead + all.mean))}`;
+    out.className = "good";
+  } catch (e) {
+    out.textContent = `stopped: ${e.message}`;
+  } finally {
+    document.getElementById("overshootTest").disabled = false;
+  }
+}
+
+// ------------------------------------------------------------------ files
+async function openFile(file) {
+  const text = await file.text();
+  const codes = /second\s*,\s*volt/i.test(text.slice(0, 200)) ? scopeCsvToCodes(text) : parseRecording(text);
+  if (!codes.length) { setStatus("No samples found in " + file.name); return; }
+  if (state.mode === "live") await disconnect();
+  cfg.fs = 8000;
+  resetData(codes.length);
+  store.push(codes);
+  analyzeNewHops();
+  state.mode = "file"; state.paused = true; state.fileName = file.name; state.viewEnd = store.total;
+  const match = file.name.match(/^(E2|A2|D3|G3|B3|E4)_/);
+  if (match) state.target = match[1];
+  updateControls();
+  setStatus(`${file.name}: ${(codes.length / cfg.fs).toFixed(2)} s. Drag the slider to scrub.`);
+}
+
+// host_test/data format: whitespace-separated raw codes; other tokens (like "S") are ignored.
+function parseRecording(text) {
+  return text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+}
+
+// Oscilloscope CSV (time, volts) → 8 kHz ADC codes. Same as tools/scope_to_recording.py.
+function scopeCsvToCodes(text) {
+  const t = [], v = [];
+  for (const line of text.split("\n")) {
+    const [a, b] = line.split(",").map(Number);
+    if (Number.isFinite(a) && Number.isFinite(b)) { t.push(a); v.push(b); }
+  }
+  const codes = [];
+  for (let time = t[0], i = 0; time <= t[t.length - 1]; time += 1 / 8000) {
+    while (t[i + 1] < time) i++;
+    const volts = v[i] + (time - t[i]) / (t[i + 1] - t[i]) * (v[i + 1] - v[i]);
+    codes.push(Math.max(0, Math.min(ADC_MAX, Math.round(volts / ADC_FULL_SCALE_V * ADC_MAX))));
+  }
+  return codes;
+}
+
+async function saveRecording() {
+  // A finished capture is saved exactly; otherwise the whole file, or the last 10 s up to the cursor.
+  const held = state.capture?.phase === "done" ? heldRange() : null;
+  const end = held ? held[1] : state.viewEnd;
+  const start = held ? held[0] : state.mode === "file" ? store.first : Math.max(store.first, end - 10 * cfg.fs);
+  const lines = [];
+  for (let i = start; i < end; i++) lines.push(store.at(i));
+  const text = lines.join("\n") + "\n";
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+  const name = `${state.target}_${stamp}.txt`;
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName: name, id: "recordings",
+        types: [{ description: "Recording", accept: { "text/plain": [".txt"] } }] });
+      const out = await handle.createWritable();
+      await out.write(text); await out.close();
+      setStatus(`Saved ${(lines.length / cfg.fs).toFixed(1)} s as ${handle.name}`);
+    } catch { /* cancelled */ }
+  } else {
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text])), download: name });
+    a.click();
+  }
+}
+
+// ------------------------------------------------------------------ drawing helpers
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "11px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const PAD = { l: 44, r: 8, t: 6, b: 18 };
+
+function line(ctx, x1, y1, x2, y2, color, dash = []) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+}
+function label(ctx, text, x, y, color = css("--dim"), align = "left") {
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(text, x, y);
+}
+const logX = (hz, x0, x1, lo, hi) => x0 + (x1 - x0) * Math.log(hz / lo) / Math.log(hi / lo);
+
+// ------------------------------------------------------------------ waveform
+function drawWaveform() {
+  const { ctx, w, h } = setupCanvas(document.getElementById("wave"));
+  const x0 = PAD.l, x1 = w - PAD.r, y0 = PAD.t, y1 = h - PAD.b;
+  const yOf = code => y1 - (y1 - y0) * code / ADC_MAX;
+
+  for (const code of [0, 1024, 2048, 3072, 4095]) {
+    line(ctx, x0, yOf(code), x1, yOf(code), css("--grid"));
+    label(ctx, String(code), x0 - 4, yOf(code) + 4, css("--dim"), "right");
+  }
+  line(ctx, x0, yOf(CLIP_LOW), x1, yOf(CLIP_LOW), css("--bad"), [4, 4]);
+  line(ctx, x0, yOf(CLIP_HIGH), x1, yOf(CLIP_HIGH), css("--bad"), [4, 4]);
+
+  const spanChoice = document.getElementById("span").value;
+  let start, end, span;
+  if (spanChoice === "all") {          // the whole capture or file (live: the history range)
+    [start, end] = heldRange() ?? timeRange();
+    span = end - start;
+  } else {
+    span = Math.round(+spanChoice * cfg.fs);
+    end = state.viewEnd;
+    if (document.getElementById("trigger").classList.contains("on") && span <= 0.25 * cfg.fs) {
+      end = triggerEnd(end, span);
+    }
+    start = end - span;
+  }
+  const xOf = i => x0 + (x1 - x0) * (i - start) / span;
+  label(ctx, span >= cfg.fs ? `−${(span / cfg.fs).toFixed(1)} s` : `−${(span / cfg.fs * 1000).toFixed(0)} ms`, x0, h - 4);
+  label(ctx, "0", x1, h - 4, css("--dim"), "right");
+  if (store.total === 0) return;
+
+  const cap = state.capture;
+  if (cap?.phase === "armed" && cap.bias !== null) {   // trigger level
+    for (const code of [cap.bias - cap.level, cap.bias + cap.level]) line(ctx, x0, yOf(code), x1, yOf(code), css("--accent"), [3, 5]);
+    label(ctx, "trigger level", x1 - 4, yOf(cap.bias + cap.level) - 4, css("--accent"), "right");
+  }
+  if (spanChoice === "all" && state.paused) {           // the window the spectrum shows
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(xOf(state.viewEnd - WINDOW), y0, xOf(state.viewEnd) - xOf(state.viewEnd - WINDOW), y1 - y0);
+  }
+  if (cap && cap.phase !== "armed" && cap.trigger >= start && cap.trigger <= end) {
+    line(ctx, xOf(cap.trigger), y0, xOf(cap.trigger), y1, css("--accent"), [5, 4]);
+    label(ctx, "trigger", xOf(cap.trigger) + 4, y0 + 12, css("--accent"));
+  }
+
+  // Min/max per pixel column, so long spans show the envelope instead of aliasing.
+  ctx.strokeStyle = css("--signal"); ctx.beginPath();
+  const cols = Math.max(1, Math.floor(x1 - x0));
+  for (let c = 0; c < cols; c++) {
+    const a = Math.floor(start + span * c / cols), b = Math.max(a + 1, Math.floor(start + span * (c + 1) / cols));
+    let lo = Infinity, hi = -Infinity;
+    for (let i = Math.max(a, store.first); i < Math.min(b, store.total); i++) {
+      const v = store.at(i); if (v < lo) lo = v; if (v > hi) hi = v;
+    }
+    if (lo === Infinity) continue;
+    ctx.moveTo(x0 + c, yOf(hi)); ctx.lineTo(x0 + c, yOf(lo) + 0.5);
+  }
+  ctx.stroke();
+}
+
+// Scope-style trigger: move the window end so it starts on a rising crossing of the mean.
+function triggerEnd(end, span) {
+  const { x, mean } = store.window(end, WINDOW);
+  let sumSq = 0; for (const v of x) sumSq += v * v;
+  const level = ADC_MID + mean * ADC_MID, hysteresis = Math.max(8, Math.sqrt(sumSq / x.length) * ADC_MID * 0.2);
+  const latestStart = end - span, searchFrom = Math.max(store.first + 1, latestStart - Math.round(cfg.fs / 40));
+  for (let i = latestStart; i > searchFrom; i--) {
+    if (store.at(i - 1) < level && store.at(i) >= level) {
+      for (let k = i - 1; k > Math.max(searchFrom, i - 200); k--) {   // must have been clearly below
+        if (store.at(k) < level - hysteresis) return i + span;
+        if (store.at(k) > level + hysteresis) break;
+      }
+    }
+  }
+  return end;
+}
+
+// ------------------------------------------------------------------ spectrum
+function drawSpectrum(db) {
+  const { ctx, w, h } = setupCanvas(document.getElementById("spectrum"));
+  const x0 = PAD.l, x1 = w - PAD.r, y0 = PAD.t, y1 = h - PAD.b;
+  const DB_TOP = 0, DB_BOTTOM = -110;
+  const xOf = hz => logX(hz, x0, x1, SPEC_MIN_HZ, SPEC_MAX_HZ);
+  const yOf = d => y0 + (y1 - y0) * (DB_TOP - d) / (DB_TOP - DB_BOTTOM);
+
+  // Outside the analog front-end passband.
+  ctx.fillStyle = "rgba(255,255,255,0.03)";
+  ctx.fillRect(x0, y0, xOf(AFE_LOW_HZ) - x0, y1 - y0);
+  ctx.fillRect(xOf(AFE_HIGH_HZ), y0, x1 - xOf(AFE_HIGH_HZ), y1 - y0);
+
+  for (let d = DB_TOP; d >= DB_BOTTOM; d -= 20) {
+    line(ctx, x0, yOf(d), x1, yOf(d), css("--grid"));
+    label(ctx, `${d} dB`, x0 - 4, yOf(d) + 4, css("--dim"), "right");
+  }
+  for (const hz of [50, 100, 200, 500, 1000, 2000]) {
+    line(ctx, xOf(hz), y0, xOf(hz), y1, css("--grid"));
+    label(ctx, hz >= 1000 ? `${hz / 1000}k` : String(hz), xOf(hz), h - 4, css("--dim"), "center");
+  }
+  for (let k = 1; k * NOTES[state.target] < SPEC_MAX_HZ && k <= 10; k++) {
+    line(ctx, xOf(k * NOTES[state.target]), y0, xOf(k * NOTES[state.target]), y1, "rgba(86,204,242,0.5)", [5, 4]);
+  }
+  label(ctx, `${state.target} harmonics`, x1 - 4, y0 + 12, css("--accent"), "right");
+  if (!db) return;
+
+  ctx.strokeStyle = css("--signal"); ctx.beginPath();
+  for (let px = x0; px <= x1; px++) {
+    const hz = SPEC_MIN_HZ * Math.pow(SPEC_MAX_HZ / SPEC_MIN_HZ, (px - x0) / (x1 - x0));
+    const nextHz = SPEC_MIN_HZ * Math.pow(SPEC_MAX_HZ / SPEC_MIN_HZ, (px + 1 - x0) / (x1 - x0));
+    let peak = -200;   // max over the bins this pixel covers
+    for (let k = Math.floor(hz / binHz()); k <= Math.ceil(nextHz / binHz()) && k < db.length; k++) peak = Math.max(peak, db[k]);
+    const y = yOf(Math.max(DB_BOTTOM, peak));
+    px === x0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
+  }
+  ctx.stroke();
+}
+
+// Strongest peak in the passband, refined with a parabola on the dB values.
+function spectrumPeak(db) {
+  let best = 0;
+  for (let k = Math.ceil(AFE_LOW_HZ / binHz()); k < AFE_HIGH_HZ / binHz(); k++) if (db[k] > db[best]) best = k;
+  const a = db[best - 1], b = db[best], c = db[best + 1];
+  const shift = (a - 2 * b + c) !== 0 ? 0.5 * (a - c) / (a - 2 * b + c) : 0;
+  return { hz: (best + shift) * binHz(), db: b };
+}
+
+// ------------------------------------------------------------------ spectrogram + history range
+function timeRange() {
+  const held = heldRange();
+  if (held) return held;
+  const end = state.paused ? store.total : state.viewEnd;
+  return [Math.max(store.first, end - HISTORY_SECONDS * cfg.fs), Math.max(end, store.first + 1)];
+}
+
+// Color map: 0…255 → dark blue → red → yellow.
+const COLORS = Array.from({ length: 256 }, (_, v) => {
+  const t = v / 255;
+  return [Math.round(255 * Math.min(1, t * 2)), Math.round(255 * Math.max(0, t * 2 - 1)), Math.round(90 * (1 - t) + 20)];
+});
+const spectroImage = document.createElement("canvas");
+
+function drawSpectrogram() {
+  const canvas = document.getElementById("spectrogram");
+  const { ctx, w, h } = setupCanvas(canvas);
+  const x0 = PAD.l, x1 = w - PAD.r, y0 = PAD.t, y1 = h - PAD.b;
+  const [t0, t1] = timeRange();
+  const xOf = i => x0 + (x1 - x0) * (i - t0) / (t1 - t0);
+  const yOf = hz => y1 - (y1 - y0) * Math.log(hz / SPEC_MIN_HZ) / Math.log(SPECTRO_MAX_HZ / SPEC_MIN_HZ);
+
+  // One image pixel per plot column and per spectrogram row, then stretched onto the plot.
+  const cols = Math.max(1, Math.floor(x1 - x0));
+  spectroImage.width = cols; spectroImage.height = SPECTRO_ROWS;
+  const sctx = spectroImage.getContext("2d");
+  const img = sctx.createImageData(cols, SPECTRO_ROWS);
+  let hopIndex = 0;
+  for (let c = 0; c < cols; c++) {
+    const time = t0 + (t1 - t0) * (c + 0.5) / cols;
+    while (hopIndex < hops.length && hops[hopIndex].end < time) hopIndex++;
+    const hop = hops[hopIndex];
+    if (!hop || hop.end - HOP > time) continue;   // no analysis covers this column
+    for (let r = 0; r < SPECTRO_ROWS; r++) {
+      const [red, green, blue] = COLORS[hop.column[r]];
+      const p = ((SPECTRO_ROWS - 1 - r) * cols + c) * 4;   // row 0 (lowest Hz) at the bottom
+      img.data[p] = red; img.data[p + 1] = green; img.data[p + 2] = blue; img.data[p + 3] = 255;
+    }
+  }
+  sctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(spectroImage, x0, y0, x1 - x0, y1 - y0);
+  for (let k = 1; k * NOTES[state.target] < SPECTRO_MAX_HZ && k <= 10; k++) {
+    line(ctx, x0, yOf(k * NOTES[state.target]), x1, yOf(k * NOTES[state.target]), "rgba(86,204,242,0.35)", [5, 4]);
+  }
+  for (const hz of [50, 100, 200, 500, 1000, 2000]) label(ctx, String(hz), x0 - 4, yOf(hz) + 4, css("--dim"), "right");
+  drawTimeAxis(ctx, x0, x1, h, t0, t1);
+  drawCursor(ctx, xOf, y0, y1);
+}
+
+function drawTimeAxis(ctx, x0, x1, h, t0, t1) {
+  const seconds = (t1 - t0) / cfg.fs, step = seconds > 30 ? 10 : seconds > 8 ? 2 : seconds > 3 ? 1 : 0.5;
+  for (let s = 0; s <= seconds + 1e-6; s += step) {
+    const x = x0 + (x1 - x0) * s / seconds;
+    const text = heldRange() ? `${s.toFixed(step < 1 ? 1 : 0)} s` : `−${(seconds - s).toFixed(step < 1 ? 1 : 0)} s`;
+    label(ctx, text, x, h - 4, css("--dim"), "center");
+  }
+}
+
+function drawCursor(ctx, xOf, y0, y1) {
+  if (state.mode === "file" || state.paused) {
+    line(ctx, xOf(state.viewEnd - WINDOW), y0, xOf(state.viewEnd - WINDOW), y1, "rgba(255,255,255,0.35)");
+    line(ctx, xOf(state.viewEnd), y0, xOf(state.viewEnd), y1, "rgba(255,255,255,0.7)");
+  }
+  if (state.capture?.phase === "done") {
+    line(ctx, xOf(state.capture.trigger), y0, xOf(state.capture.trigger), y1, css("--accent"), [5, 4]);
+  }
+}
+
+// ------------------------------------------------------------------ history
+function drawHistory() {
+  const { ctx, w, h } = setupCanvas(document.getElementById("history"));
+  const x0 = PAD.l, x1 = w - PAD.r, y0 = PAD.t, mid = Math.round(h * 0.5), y1 = h - PAD.b;
+  const [t0, t1] = timeRange();
+  const xOf = i => x0 + (x1 - x0) * (i - t0) / (t1 - t0);
+
+  // Top: RMS on a log scale, with the firmware's gate.
+  const RMS_LO = 0.001, RMS_HI = 1;
+  const yRms = r => mid - 10 - (mid - 10 - y0) * Math.log(Math.max(RMS_LO, r) / RMS_LO) / Math.log(RMS_HI / RMS_LO);
+  for (const r of [0.001, 0.01, 0.1, 1]) {
+    line(ctx, x0, yRms(r), x1, yRms(r), css("--grid"));
+    label(ctx, String(r), x0 - 4, yRms(r) + 4, css("--dim"), "right");
+  }
+  line(ctx, x0, yRms(cfg.gate), x1, yRms(cfg.gate), css("--warn"), [5, 4]);
+  label(ctx, "gate", x1 - 2, yRms(cfg.gate) - 3, css("--warn"), "right");
+  ctx.strokeStyle = css("--signal"); ctx.beginPath();
+  let started = false;
+  for (const hop of hops) {
+    if (hop.end < t0) continue;
+    started ? ctx.lineTo(xOf(hop.end), yRms(hop.rms)) : ctx.moveTo(xOf(hop.end), yRms(hop.rms));
+    started = true;
+  }
+  ctx.stroke();
+
+  // Bottom: firmware cents readings (valid ones), ±50 cents, with the in-tune band.
+  const C = 50, yC = c => mid + 10 + (y1 - mid - 10) * (C - Math.max(-C, Math.min(C, c))) / (2 * C);
+  ctx.fillStyle = "rgba(111,207,151,0.15)";
+  ctx.fillRect(x0, yC(IN_TUNE_CENTS), x1 - x0, yC(-IN_TUNE_CENTS) - yC(IN_TUNE_CENTS));
+  for (const c of [-50, -25, 0, 25, 50]) {
+    line(ctx, x0, yC(c), x1, yC(c), css("--grid"));
+    label(ctx, `${c > 0 ? "+" : ""}${c}c`, x0 - 4, yC(c) + 4, css("--dim"), "right");
+  }
+  if (state.mode === "file") {
+    label(ctx, "pitch readings come from the device; for files run host_test/build/analyze", (x0 + x1) / 2, yC(-30), css("--dim"), "center");
+  }
+  for (const r of readings) {
+    if (!r.valid || r.end < t0) continue;
+    ctx.fillStyle = Math.abs(r.cents) <= IN_TUNE_CENTS ? css("--good") : css("--accent");
+    ctx.fillRect(xOf(r.end) - 1.5, yC(r.cents) - 1.5, 3, 3);
+  }
+  drawTimeAxis(ctx, x0, x1, h, t0, t1);
+  drawCursor(ctx, xOf, y0, y1);
+}
+
+// ------------------------------------------------------------------ readouts
+function updateReading() {
+  const r = readings[readings.length - 1];
+  const big = document.getElementById("cents"), detail = document.getElementById("readingDetail");
+  const age = document.getElementById("readingAge");
+  if (!r) { age.textContent = ""; return; }
+  age.textContent = state.paused ? "paused" : `${((performance.now() - r.time) / 1000).toFixed(1)} s ago`;
+  if (r.valid) {
+    big.textContent = `${r.cents > 0 ? "+" : ""}${r.cents.toFixed(1)} c`;
+    big.className = "big " + (Math.abs(r.cents) <= 3 ? "good" : Math.abs(r.cents) <= 20 ? "warn" : "bad");
+    detail.textContent = `${r.note}  ${r.freq.toFixed(2)} Hz  conf ${r.conf.toFixed(2)}  rms ${r.rms.toFixed(3)}${r.clipped ? "  CLIPPED" : ""}`;
+  } else {
+    big.textContent = r.rms < cfg.gate ? "pluck" : "no pitch";
+    big.className = "big dim";
+    detail.textContent = `${r.note}  conf ${r.conf.toFixed(2)} (min ${cfg.minConfidence})  rms ${r.rms.toFixed(3)} (gate ${cfg.gate})`;
+  }
+}
+
+// Each row: [name, value text, ok? (true / false / null = no judgement)]
+function updateStats(db) {
+  const rows = [];
+  const end = state.viewEnd;
+  if (store.total >= WINDOW && db) {
+    let lo = Infinity, hi = -Infinity, clipped = 0, sum = 0;
+    for (let i = end - WINDOW; i < end; i++) {
+      const v = store.at(i); sum += v;
+      if (v < lo) lo = v; if (v > hi) hi = v;
+      if (v < CLIP_LOW || v > CLIP_HIGH) clipped++;
+    }
+    const mean = sum / WINDOW;
+    const { x } = store.window(end, WINDOW);
+    let sumSq = 0; for (const v of x) sumSq += v * v;
+    const rms = Math.sqrt(sumSq / WINDOW);
+    const recent = hops.filter(hp => hp.end <= end && hp.end > end - 10 * cfg.fs).map(hp => hp.rms).sort((a, b) => a - b);
+    const floor = recent.length ? recent[Math.floor(recent.length * 0.1)] : NaN;
+    const loudest = recent.length ? recent[recent.length - 1] : NaN;
+    const peak = spectrumPeak(db);
+    const target = NOTES[state.target];
+    const hum = dbAt(db, MAINS_HZ);
+    const volts = c => (c / ADC_MAX * ADC_FULL_SCALE_V).toFixed(2);
+
+    rows.push(["Bias (mean code)", `${mean.toFixed(0)}  ≈${volts(mean)} V`, Math.abs(mean - ADC_MID) < 150]);
+    rows.push(["Min / max code", `${lo} / ${hi}`, null]);
+    rows.push(["Peak-to-peak", `${((hi - lo) / ADC_MAX * 100).toFixed(0)}% of range`, null]);
+    rows.push(["Clipped samples", String(clipped), clipped === 0]);
+    rows.push(["RMS (gate " + cfg.gate + ")", rms.toFixed(4), rms >= cfg.gate ? true : null]);
+    rows.push(["Noise floor (10 s, p10)", Number.isFinite(floor) ? floor.toFixed(4) : "–", floor < cfg.gate / 3]);
+    rows.push(["Loudest (10 s) / floor", Number.isFinite(floor) ? `${(20 * Math.log10(loudest / floor)).toFixed(0)} dB` : "–",
+               Number.isFinite(floor) ? 20 * Math.log10(loudest / floor) > 25 : null]);
+    rows.push(["Spectrum peak", `${peak.hz.toFixed(1)} Hz  ${peak.db.toFixed(0)} dB`, null]);
+    rows.push(["Peak vs " + state.target, `${(1200 * Math.log2(peak.hz / target)).toFixed(0)} c (${(peak.hz / target).toFixed(2)}×)`, null]);
+    rows.push([`${MAINS_HZ} Hz hum`, `${hum.toFixed(0)} dBFS`, hum < -50]);
+  }
+  if (state.mode === "live") {
+    const now = performance.now();
+    rateLog.push([now, store.total]);
+    while (rateLog.length > 2 && now - rateLog[0][0] > 2000) rateLog.shift();
+    const [ta, na] = rateLog[0];
+    const rate = now > ta ? (store.total - na) / ((now - ta) / 1000) : 0;
+    if (!state.paused && now - ta > 1000) rows.push(["Received rate", `${rate.toFixed(0)} S/s`, Math.abs(rate / cfg.fs - 1) < 0.03]);
+  }
+  document.getElementById("stats").innerHTML = rows.map(([name, value, ok]) =>
+    `<tr><td>${name}</td><td>${value}</td><td class="${ok === true ? "good" : ok === false ? "bad" : "dim"}">${ok === true ? "✓" : ok === false ? "!" : ""}</td></tr>`).join("");
+}
+
+// ------------------------------------------------------------------ UI wiring
+function setStatus(text) { document.getElementById("status").textContent = text; }
+
+function addLog(text) {
+  const log = document.getElementById("log");
+  log.textContent += text + "\n";
+  if (log.textContent.length > 20000) log.textContent = log.textContent.slice(-15000);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateControls() {
+  const live = state.mode === "live";
+  document.getElementById("connect").textContent = live ? "Disconnect" : "Connect";
+  document.getElementById("pause").disabled = !live;
+  document.getElementById("pause").classList.toggle("on", live && state.paused);
+  document.getElementById("pause").textContent = live && state.paused ? "Resume" : "Pause";
+  document.getElementById("capture").disabled = !live;
+  document.getElementById("sessionRec").disabled = !live && !session.on;
+  document.getElementById("overshootTest").disabled = !live || !device || device.state !== "IDLE";
+  updateDevicePanel();
+  updateCalibPanel();
+  document.getElementById("save").disabled = store.total < WINDOW;
+  document.getElementById("scrub").disabled = !(state.mode === "file" || state.paused);
+  for (const b of document.querySelectorAll("#strings button")) b.classList.toggle("on", b.textContent === state.target);
+}
+
+function setupControls() {
+  const strings = document.getElementById("strings");
+  for (const note of Object.keys(NOTES)) {
+    const b = document.createElement("button");
+    b.textContent = note;
+    b.onclick = () => {
+      if (state.mode === "live") { send(stringDigit(note)).catch(() => {}); return; }  // the T line updates the target
+      state.target = note;
+      updateControls();
+    };
+    strings.appendChild(b);
+  }
+  document.getElementById("connect").onclick = () => state.mode === "live" ? disconnect() : connect();
+  document.getElementById("open").onclick = () => document.getElementById("file").click();
+  document.getElementById("file").onchange = e => e.target.files[0] && openFile(e.target.files[0]);
+  document.getElementById("pause").onclick = () => {
+    if (state.capture?.phase === "done") releaseCapture(); else state.paused = !state.paused;
+    updateControls();
+  };
+  document.getElementById("capture").onclick = onCaptureButton;
+  document.getElementById("jogMinus").onclick = () => jog(-1);
+  document.getElementById("jogPlus").onclick = () => jog(+1);
+  document.getElementById("jogAmount").onchange = updateDevicePanel;
+  document.getElementById("calibStart").onclick = startCalibration;
+  document.getElementById("sessionRec").onclick = toggleSession;
+  document.getElementById("overshootTest").onclick = overshootTest;
+  document.getElementById("calibCancel").onclick = () => cancelCalibration();
+  document.getElementById("calibCopy").onclick = () =>
+    navigator.clipboard.writeText(document.getElementById("calibConfig").textContent)
+      .then(() => calibSay("copied: paste over the two lines in main/config.h", "good"));
+  renderCalibration();
+  document.getElementById("testMinus").onclick = () => { if (state.mode === "live") send("T-500\n").catch(() => {}); };
+  document.getElementById("testPlus").onclick = () => { if (state.mode === "live") send("T500\n").catch(() => {}); };
+  document.getElementById("navPush").onclick = armDevice;
+  document.getElementById("navLeft").onclick = () => navStep(-1);
+  document.getElementById("navRight").onclick = () => navStep(+1);
+  document.getElementById("stop").onclick = stopMotor;
+  document.getElementById("lcd").onclick = e => {
+    send("d").catch(() => {});
+    e.target.textContent = e.target.textContent === "LCD on" ? "LCD paused" : "LCD on";
+    e.target.classList.toggle("on", e.target.textContent === "LCD paused");
+  };
+  // Shortcuts: Space capture, j / k jog, a arm, s or Esc stop. Esc works even inside a control.
+  document.onkeydown = e => {
+    if (e.key === "Escape") { stopMotor(); return; }
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ["SELECT", "INPUT"].includes(e.target.tagName)) return;
+    const actions = { " ": onCaptureButton, j: () => jog(-1), k: () => jog(+1), a: armDevice, s: stopMotor,
+                      ArrowLeft: () => navStep(-1), ArrowRight: () => navStep(+1) };
+    if (actions[e.key]) { e.preventDefault(); actions[e.key](); }
+  };
+  document.getElementById("save").onclick = saveRecording;
+  document.getElementById("trigger").onclick = e => e.target.classList.toggle("on");
+  document.getElementById("scrub").oninput = e => { state.viewEnd = +e.target.value; };
+  document.body.ondragover = e => e.preventDefault();
+  document.body.ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && openFile(e.dataTransfer.files[0]); };
+  updateControls();
+}
+
+// ------------------------------------------------------------------ main loop
+function frame() {
+  if (state.mode === "live" && !state.paused) state.viewEnd = store.total;
+  const scrub = document.getElementById("scrub");
+  const [lo, hi] = heldRange() ?? [store.first, store.total];
+  scrub.min = Math.min(hi, lo + WINDOW); scrub.max = hi;
+  scrub.value = state.viewEnd;
+  document.getElementById("save").disabled = store.total < WINDOW;
+  const captureButton = document.getElementById("capture");
+  captureButton.textContent = captureButtonText();
+  captureButton.classList.toggle("on", !!state.capture && state.capture.phase !== "done");
+
+  const db = store.total >= WINDOW ? spectrumDb(store.window(state.viewEnd, WINDOW).x) : null;
+  drawWaveform();
+  drawSpectrum(db);
+  drawSpectrogram();
+  drawHistory();
+  updateReading();
+  updateStats(db);
+
+  const t = (state.viewEnd - (heldRange()?.[0] ?? store.first)) / cfg.fs;
+  document.getElementById("waveInfo").textContent = store.total ? `${state.mode === "file" ? state.fileName + "  " : ""}t = ${t.toFixed(2)} s` : "";
+  if (db) {
+    const p = spectrumPeak(db);
+    document.getElementById("specInfo").textContent = `peak ${p.hz.toFixed(1)} Hz`;
+  }
+  requestAnimationFrame(frame);
+}
+
+setupControls();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background · Automatic guitar tuner</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header"><div class="inner">
+  <a class="brand" href="index.html"><span class="dot"></span>Automatic guitar tuner</a>
+  <nav class="site-nav">
+    <a href="index.html">Architecture</a>
+    <a href="parameters.html">Parameters</a>
+    <a href="code.html">Code walkthrough</a>
+    <a href="hardware.html">Hardware</a>
+    <a href="background.html">Background</a>
+  </nav>
+</div></header>
+
+<div class="layout">
+<aside class="toc"><div class="label">On this page</div><ol></ol></aside>
+<main>
+
+<h1>Background</h1>
+<p class="lede">The physics and signal processing behind the tuner: enough to follow the design decisions, with
+links for going deeper. Numbers here are for a standard six-string guitar (25.5″ scale, 10–46 strings, A4 = 440 Hz).</p>
+
+<!-- ============================================================== -->
+<h2 id="notes"><span class="num">1</span>Notes, frequencies and cents</h2>
+<p>In equal temperament every semitone multiplies the frequency by 2<sup>1/12</sup> ≈ 1.0595, and an octave doubles
+it. A <b>cent</b> is 1/100 of a semitone. Because it is a ratio, a cent is the same musical size on every string,
+but a different number of hertz:</p>
+<div class="formula">f(note) = 440 Hz × 2^(semitones from A4 ÷ 12)
+cents   = 1200 × log₂(f ÷ f_target)            1 cent = a factor of 1.000578</div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>String</th><th>Note</th><th class="num">Frequency</th><th class="num">Period</th><th class="num">Samples / period at 8 kHz</th><th class="num">1 cent</th><th class="num">2nd / 3rd harmonic</th></tr></thead>
+<tbody>
+<tr><td>6 (low)</td><td>E2</td><td class="num">82.41 Hz</td><td class="num">12.13 ms</td><td class="num">97.1</td><td class="num">0.048 Hz</td><td class="num">164.8 / 247.2 Hz</td></tr>
+<tr><td>5</td><td>A2</td><td class="num">110.00 Hz</td><td class="num">9.09 ms</td><td class="num">72.7</td><td class="num">0.064 Hz</td><td class="num">220.0 / 330.0 Hz</td></tr>
+<tr><td>4</td><td>D3</td><td class="num">146.83 Hz</td><td class="num">6.81 ms</td><td class="num">54.5</td><td class="num">0.085 Hz</td><td class="num">293.7 / 440.5 Hz</td></tr>
+<tr><td>3</td><td>G3</td><td class="num">196.00 Hz</td><td class="num">5.10 ms</td><td class="num">40.8</td><td class="num">0.113 Hz</td><td class="num">392.0 / 588.0 Hz</td></tr>
+<tr><td>2</td><td>B3</td><td class="num">246.94 Hz</td><td class="num">4.05 ms</td><td class="num">32.4</td><td class="num">0.143 Hz</td><td class="num">493.9 / 740.8 Hz</td></tr>
+<tr><td>1 (high)</td><td>E4</td><td class="num">329.63 Hz</td><td class="num">3.03 ms</td><td class="num">24.3</td><td class="num">0.190 Hz</td><td class="num">659.3 / 988.9 Hz</td></tr>
+</tbody></table></div>
+<p>Two things to notice. The ±5 cent in-tune band is only ±0.24 Hz on the low E. And the periods are not whole
+numbers of samples, so a period measured to the nearest sample would be several cents off on the high strings.
+That is why the pitch detector interpolates between samples.</p>
+
+<h4>Read more</h4>
+<ul>
+  <li><a href="https://en.wikipedia.org/wiki/Cent_(music)">Cent (music)</a>: definition, and how big a cent is perceptually</li>
+  <li><a href="https://en.wikipedia.org/wiki/Scientific_pitch_notation">Scientific pitch notation</a>: what “E2” and “A4” mean</li>
+  <li><a href="https://en.wikipedia.org/wiki/Piano_key_frequencies">Piano key frequencies</a>: the full equal-temperament table</li>
+  <li><a href="https://www.phys.unsw.edu.au/jw/notes.html">UNSW Music Acoustics: note names, frequencies and MIDI numbers</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Guitar_tunings">Guitar tunings</a>: standard and alternative tunings</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="harmonics"><span class="num">2</span>Harmonics: what a plucked string sounds like</h2>
+<p>A string fixed at both ends vibrates in many modes at once: the whole length (the <b>fundamental</b>, f), halves
+(2f), thirds (3f), and so on. These are the <b>harmonics</b>. Their mix gives a guitar its timbre. The waveform
+repeats once per fundamental period whatever the mix, and that repetition is what the tuner measures.</p>
+<ul>
+  <li><b>The fundamental can be weaker than its harmonics.</b> On the low strings, and especially through a piezo
+  pickup, the 2nd or 3rd harmonic is often louder than the fundamental. Methods that pick the loudest frequency then
+  report the wrong octave. Measuring the <i>period</i>, and searching only near the expected note, avoids this.</li>
+  <li><b>Inharmonicity.</b> Real strings are slightly stiff, so their higher harmonics are a little sharp of exact
+  multiples. This matters for methods that use the harmonics, and little for a period-based measurement of the fundamental.</li>
+  <li><b>Pitch glide.</b> A hard pluck stretches the string and raises its tension for the first fraction of a second, so
+  the note starts sharp and settles. This is why the tuner ignores the first 600 ms of each pluck.</li>
+  <li><b>Decay.</b> The note fades over a few seconds, with the high harmonics fading first. Late in the note, the
+  signal gets close to the noise and readings become unreliable. That limit is the signal gate.</li>
+</ul>
+
+<h4>Read more</h4>
+<ul>
+  <li><a href="https://www.phys.unsw.edu.au/jw/strings.html">UNSW: Strings, standing waves and harmonics</a>: animated, very clear</li>
+  <li><a href="https://newt.phys.unsw.edu.au/jw/harmonics.html">UNSW: What is a harmonic?</a></li>
+  <li><a href="https://newt.phys.unsw.edu.au/music/guitar/">UNSW: Guitar acoustics</a>: how the guitar body and strings interact</li>
+  <li><a href="https://en.wikipedia.org/wiki/Harmonic_series_(music)">Harmonic series (music)</a> and
+      <a href="https://en.wikipedia.org/wiki/Fundamental_frequency">Fundamental frequency</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Inharmonicity">Inharmonicity</a> and <a href="https://en.wikipedia.org/wiki/Timbre">Timbre</a></li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="sampling"><span class="num">3</span>Sampling</h2>
+<p>An ADC measures the voltage at regular intervals. At 8000 samples per second, frequencies up to 4000 Hz (the
+<b>Nyquist frequency</b>, half the sample rate) are represented correctly. Anything above that <b>aliases</b>: it
+appears as a false lower frequency. The analog front end therefore low-pass filters the signal (corner ≈ 1.5 kHz)
+before the ADC. 8 kHz is plenty: the highest fundamental is 330 Hz, and its first few harmonics are below 1.5 kHz.</p>
+<p>Why not a Fourier transform (FFT) to find the pitch? A 2048-sample FFT at 8 kHz has frequency bins 3.9 Hz
+apart. On the low E that is 80 cents per bin: far too coarse without heavy interpolation, and it is easily fooled
+by a strong harmonic. Measuring the period in the time domain gives sub-cent resolution on the same data.</p>
+
+<h4>Read more</h4>
+<ul>
+  <li><a href="https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem">Nyquist–Shannon sampling theorem</a></li>
+  <li><a href="https://www.dsprelated.com/freebooks/sasp/">J. O. Smith, <i>Spectral Audio Signal Processing</i></a>: free online book; windows, FFT resolution</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="yin"><span class="num">4</span>Pitch detection and YIN</h2>
+<p>YIN (de Cheveigné and Kawahara, 2002) measures the period by comparing the signal with a delayed copy of itself.
+The idea fits in a few steps:</p>
+<ol>
+  <li><b>Difference function.</b> For each candidate delay τ, add up (x[t] − x[t+τ])² over the window. If τ is
+  exactly one period, the signal lines up with itself and the sum is close to zero.</li>
+  <li><b>Normalise.</b> Divide each value by the average of all the values at shorter delays (the
+  “cumulative mean normalised difference”). This removes the trivial zero at τ = 0 and puts every value on a scale
+  where 1 means “no match” and values near 0 mean “strong match”.</li>
+  <li><b>Absolute threshold.</b> Take the <i>first</i> delay whose value drops below a threshold (0.15 here), then
+  slide down to the bottom of that dip. Taking the first dip rather than the deepest avoids choosing 2 or 3 periods,
+  which would read an octave or more too low.</li>
+  <li><b>Interpolate.</b> Fit a parabola through the dip and its neighbours to find the period as a fraction of a
+  sample. This tuner then refines it further using a dip several periods away.</li>
+  <li><b>Confidence.</b> 1 minus the depth of the dip: 1.0 is a perfectly periodic signal, and noise gives low values.</li>
+</ol>
+<p>Compared with simple autocorrelation, the normalisation and the first-dip rule make YIN much less prone to
+octave errors, and it needs only two or three periods of signal.</p>
+
+<h4>Read more</h4>
+<ul>
+  <li>A. de Cheveigné and H. Kawahara, “YIN, a fundamental frequency estimator for speech and music”,
+      <i>J. Acoust. Soc. Am.</i> 111(4), 2002: <a href="https://doi.org/10.1121/1.1458024">doi:10.1121/1.1458024</a>.
+      The original paper. Sections II.A–F describe each step above.</li>
+  <li><a href="https://en.wikipedia.org/wiki/Pitch_detection_algorithm">Pitch detection algorithm</a>: overview of time-domain and frequency-domain methods</li>
+  <li><a href="https://en.wikipedia.org/wiki/Autocorrelation">Autocorrelation</a>: the idea YIN builds on</li>
+  <li><a href="https://librosa.org/doc/0.10.2/generated/librosa.yin.html">librosa.yin</a>: a reference Python implementation you can run on recordings</li>
+  <li><a href="https://github.com/patriceguyot/Yin">patriceguyot/Yin</a>: a short, readable Python implementation with the paper’s step names</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="peg-mechanics"><span class="num">5</span>Tuning-peg mechanics</h2>
+
+<h3>String tension sets the pitch</h3>
+<p>For a string of vibrating length L, tension T and mass per unit length μ (Mersenne’s laws):</p>
+<div class="formula">f = (1 ÷ 2L) × √(T ÷ μ)          so      pitch ∝ √tension
+1 % more tension  →  0.5 % higher frequency  →  about 8.6 cents</div>
+<p>Each string of a 10–46 set is under roughly 70–90 N (16–20 lb), about 450 N (100 lb) in total. The three
+plain strings, computed from their gauge and the density of steel, are high E ≈ 73 N, B ≈ 69 N and G ≈ 74 N.
+Typical published values for the wound D, A and low E are about 82, 87 and 78 N.</p>
+
+<h3>From a key turn to a pitch change</h3>
+<p>Winding the string onto the post stretches it, and stretch raises the tension in proportion to the steel’s
+stiffness (Young’s modulus E, about 200 GPa) and its cross-section. The table follows one key turn through that
+chain for the high E string.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Step</th><th>Operation</th><th>High E example</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>encoder counts → key turns</td><td>÷ 4550</td><td>1 count = 1/4550 turn</td></tr>
+<tr><td>2</td><td>key turns → post turns</td><td>÷ gear ratio (typically 14–18)</td><td>18 : 1 → 1/18 post turn per key turn</td></tr>
+<tr><td>3</td><td>post turns → string wound on</td><td>× 2π × post radius</td><td>3 mm radius → 1.05 mm per key turn</td></tr>
+<tr><td>4</td><td>string wound on → strain</td><td>÷ length from saddle to post</td><td>÷ 0.73 m → 0.14 %</td></tr>
+<tr><td>5</td><td>strain → tension change</td><td>× E × area of the load-carrying steel</td><td>200 GPa × 0.051 mm² → +14.5 N (+20 % of 73 N)</td></tr>
+<tr><td>6</td><td>tension change → pitch change</td><td>≈ 8.6 c per 1 % (pitch ∝ √tension)</td><td>≈ +160 c per key turn</td></tr>
+<tr class="hl"><td></td><td><b>k</b></td><td>cents ÷ counts</td><td><b>≈ 0.04 c/count</b> (160 ÷ 4550)</td></tr>
+</tbody></table></div>
+
+<h3>Why each string is different</h3>
+<p>For a plain steel string, tension and stiffness both scale with the wire’s cross-section, so the gauge cancels
+out. What is left depends only on the note: <b>k ∝ 1 ÷ f²</b>. Lower plain strings are much more sensitive. Wound
+strings carry their load on a thin steel core, and the wrap adds mass but almost no stiffness. Their k therefore
+depends on the core size and is best measured.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>String</th><th>Type</th><th class="num">Tension</th><th class="num">k estimate (c/count)</th><th>Comment</th></tr></thead>
+<tbody>
+<tr><td>E4</td><td>plain .010</td><td class="num">≈ 73 N</td><td class="num">≈ 0.04</td><td>least sensitive: many counts per cent</td></tr>
+<tr><td>B3</td><td>plain .013</td><td class="num">≈ 69 N</td><td class="num">≈ 0.07</td><td></td></tr>
+<tr><td>G3</td><td>plain .017</td><td class="num">≈ 74 N</td><td class="num">≈ 0.11</td><td>the most sensitive plain string; the default 0.1 is already slightly low</td></tr>
+<tr><td>D3, A2, E2</td><td>wound</td><td class="num">≈ 78–87 N</td><td class="num">≈ 0.1–0.17</td><td>depends on core diameter; uncertain until calibrated</td></tr>
+</tbody></table></div>
+<div class="callout warn"><span class="title">These are estimates</span>They assume an 18 : 1 tuner, a 6 mm post and no
+friction. A 14 : 1 tuner gives about 30 % more cents per count. Wound strings could have a k well above the
+uncalibrated default of 0.1, which is where the tuner starts to hunt (real k more than ~1.7× the configured k,
+see <a href="index.html#how-far-to-turn-the-peg">What if k is wrong</a>). Calibrate the wound strings before relying on
+automatic tuning for them.</div>
+
+<h3>Torque: how hard the key is to turn</h3>
+<p>The string pulls on the post at the post radius, so the post needs T × r ≈ 80 N × 3 mm ≈ 0.24 N·m. The worm gear divides
+that by its ratio, but a worm gear loses a lot to friction (often more than half). So the key needs roughly
+<b>0.03–0.04 N·m (3–4 kg·mm)</b> plus friction in the bushings. That is well within the 25 kg·mm limit of the
+gearmotor’s gearbox.</p>
+<ul>
+  <li><b>All strings need similar torque</b> (±15 %), because their tensions are similar. The heavier A and D strings
+  are slightly stiffer to turn. The bigger difference between strings is k (pitch per turn), not torque.</li>
+  <li><b>Tightening takes more torque than loosening</b>, because the tension resists tightening and helps
+  loosening. The motor therefore runs a little faster, and coasts further, when loosening. That is why the overshoot
+  test measures the coast in each direction.</li>
+  <li><b>Self-locking.</b> A worm gear with a low lead angle cannot be turned from the gear side: the string tension
+  cannot unwind the key. That is why the tuner can switch the motor off after each move.</li>
+  <li><b>Backlash.</b> The worm and gear have a little play. Reversing direction first takes up that play without
+  moving the post. Finishing every adjustment with a tightening move takes up the play the same way each time.</li>
+  <li><b>Friction at the nut (stick-slip).</b> Tension has to pass through the nut slot (and string trees). If the
+  string binds there, the tension behind the nut changes but the vibrating length doesn’t, until the string
+  suddenly slips, often when plucked. This is the usual reason a pitch “jumps” a few cents after a move, and why the
+  tuner listens again after every move rather than trusting the motor count.</li>
+</ul>
+
+<h4>Read more</h4>
+<ul>
+  <li><a href="https://en.wikipedia.org/wiki/Mersenne%27s_laws">Mersenne’s laws</a> and <a href="https://en.wikipedia.org/wiki/String_vibration">String vibration</a>: frequency vs tension, length and mass</li>
+  <li><a href="https://ccrma.stanford.edu/~jos/pasp/Ideal_Vibrating_String.html">J. O. Smith: The ideal vibrating string</a>: wave-equation derivation</li>
+  <li><a href="https://en.wikipedia.org/wiki/Machine_head">Machine head</a>: how guitar tuners are built, typical ratios</li>
+  <li><a href="https://en.wikipedia.org/wiki/Worm_drive">Worm drive</a>: gear ratio, efficiency and self-locking</li>
+  <li><a href="https://en.wikipedia.org/wiki/Backlash_(engineering)">Backlash (engineering)</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Young%27s_modulus">Young’s modulus</a> and <a href="https://en.wikipedia.org/wiki/Strain_(mechanics)">Strain</a>: stretch → tension</li>
+  <li><a href="https://en.wikipedia.org/wiki/Stick-slip_phenomenon">Stick-slip phenomenon</a> and <a href="https://en.wikipedia.org/wiki/Capstan_equation">Capstan equation</a>: friction at the nut and around the post</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="control"><span class="num">6</span>Control and hardware</h2>
+<ul>
+  <li><a href="https://en.wikipedia.org/wiki/Proportional_control">Proportional control</a>: the move rule is a
+  proportional controller (gain = damping ÷ k) that waits for a new measurement after every step</li>
+  <li><a href="https://en.wikipedia.org/wiki/Rotary_encoder">Rotary encoder</a>: quadrature signals and counting edges</li>
+  <li><a href="https://en.wikipedia.org/wiki/Watchdog_timer">Watchdog timer</a></li>
+  <li><a href="https://www.pololu.com/product/5200">Pololu #5200</a>: the 380 : 1 HPCB 6 V gearmotor with 12 CPR encoder</li>
+  <li><a href="https://cdn-shop.adafruit.com/datasheets/TB6612FNG_datasheet_en_20121101.pdf">TB6612FNG datasheet</a>: motor driver (truth table, brake vs coast, standby)</li>
+  <li>ESP-IDF (ESP32-S3):
+    <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-reference/peripherals/adc/adc_continuous.html">ADC continuous mode</a>,
+    <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-reference/peripherals/pcnt.html">pulse counter (encoder)</a>,
+    <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-reference/system/wdts.html">watchdogs</a></li>
+</ul>
+
+</main>
+</div>
+
+<footer class="site-footer"><div class="inner">
+  Background · <a href="index.html">Architecture</a> · <a href="parameters.html">Parameters</a> · <a href="code.html">Code walkthrough</a> · <a href="hardware.html">Hardware</a>
+</div></footer>
+
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>

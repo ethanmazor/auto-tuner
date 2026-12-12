@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardware · Automatic guitar tuner</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header"><div class="inner">
+  <a class="brand" href="index.html"><span class="dot"></span>Automatic guitar tuner</a>
+  <nav class="site-nav">
+    <a href="index.html">Architecture</a>
+    <a href="parameters.html">Parameters</a>
+    <a href="code.html">Code walkthrough</a>
+    <a href="hardware.html">Hardware</a>
+    <a href="background.html">Background</a>
+  </nav>
+</div></header>
+
+<div class="layout">
+<aside class="toc"><div class="label">On this page</div><ol></ol></aside>
+<main>
+
+<h1>Hardware</h1>
+<p class="lede">The block diagram and the two schematics, with notes on what each part does and why. Click a drawing
+to open it full size. The drawings are copied from <code>hardware/electrical/</code> by
+<code>tools/build_docs.py</code>.</p>
+
+<!-- ============================================================== -->
+<h2 id="block-diagram"><span class="num">1</span>System block diagram</h2>
+<figure class="sheet"><a href="assets/hardware/block_diagram.svg"><img src="assets/hardware/block_diagram.svg" alt="System block diagram"></a></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Link</th><th>Type</th><th>Carries</th></tr></thead>
+<tbody>
+<tr><td>Piezo → analog front end</td><td>Analog</td><td>The string’s vibration: a small AC voltage from a high-impedance source</td></tr>
+<tr><td>Analog front end → ESP32-S3</td><td>Analog</td><td>The amplified, filtered signal, centred at 1.65 V, into ADC1 (8 kHz sampling)</td></tr>
+<tr><td>Nav switch → ESP32-S3</td><td>Digital</td><td>Left, right, push: each contact pulls its pin to ground when pressed</td></tr>
+<tr><td>ESP32-S3 → LCD</td><td>SPI</td><td>Frames for the 240 × 240 display (40 MHz clock, write-only)</td></tr>
+<tr><td>ESP32-S3 → motor driver</td><td>PWM + digital</td><td>Speed (20 kHz PWM, always 100 %), direction and standby</td></tr>
+<tr><td>Gearmotor → ESP32-S3</td><td>Encoder</td><td>Two quadrature signals, 4550 counts per output turn, counted in hardware</td></tr>
+<tr><td>Power bank → motor driver</td><td>Power</td><td>5 V for the motor only</td></tr>
+<tr><td>PC ↔ ESP32-S3</td><td>Power + UART</td><td>5 V USB power for everything except the motor, and the serial link to the viewer</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="analog-front-end"><span class="num">2</span>Analog front end</h2>
+<figure class="sheet"><a href="assets/hardware/afe_schematic.svg"><img src="assets/hardware/afe_schematic.svg" alt="Analog front end schematic"></a></figure>
+
+<p>One op-amp stage turns the piezo’s signal into something the ADC can read. The ADC only measures 0–3.3 V, so the
+signal is centred on <b>VMID = 1.65 V</b> and swings either side of it.</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Value</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td>R5, R6, C1</td><td class="val">100 kΩ, 100 kΩ, 1 µF</td><td>Make VMID = 3.3 V ÷ 2. C1 filters supply noise out of it (corner ≈ 3 Hz). Without C1, ripple on 3.3 V appears directly in the signal</td></tr>
+<tr><td>R1</td><td class="val">1 kΩ</td><td>Limits current into the op-amp input if the piezo produces a large spike (a hard knock)</td></tr>
+<tr><td>R2</td><td class="val">1 MΩ</td><td>Biases the input at VMID and gives the piezo a load (a piezo is a capacitor; with 1 MΩ, the low-frequency corner is a few hertz)</td></tr>
+<tr><td>U1A</td><td class="val">MCP6004</td><td>Non-inverting amplifier: high input impedance for the piezo, rail-to-rail output, runs from 3.3 V</td></tr>
+<tr><td>RV1, R3</td><td class="val">10 kΩ pot, 1 kΩ</td><td>Set the gain: 1 + RV1 ÷ R3 = <b>1 to 11</b>. Turn it down if hard plucks clip</td></tr>
+<tr><td>C2</td><td class="val">4.7 µF</td><td>In series with R3, so the gain falls to 1 at DC. The output stays centred on VMID and low-frequency rumble is not amplified (corner 1 ÷ (2π · R3 · C2) ≈ <b>34 Hz</b>)</td></tr>
+<tr><td>R4, C3</td><td class="val">1.5 kΩ, 68 nF</td><td>Low-pass filter before the ADC (corner ≈ <b>1.56 kHz</b>). It limits aliasing and gives the ADC’s sampling capacitor a charge reservoir</td></tr>
+<tr><td>C4</td><td class="val">100 nF</td><td>Decouples the op-amp supply, placed right at its pins (4 and 11)</td></tr>
+</tbody></table></div>
+<p>Passband: about 34 Hz to 1.56 kHz. That covers every fundamental (82–330 Hz) and the harmonics the pitch detector
+uses. Units B–D of the MCP6004 are unused.</p>
+
+<!-- ============================================================== -->
+<h2 id="mcu-and-digital-io"><span class="num">3</span>MCU and digital I/O</h2>
+<figure class="sheet"><a href="assets/hardware/mcu_schematic.svg"><img src="assets/hardware/mcu_schematic.svg" alt="MCU and digital I/O schematic"></a></figure>
+
+<ul>
+  <li><b>Motor driver (TB6612FNG).</b> Its two H-bridge channels are wired in parallel (AIN1 with BIN1, AIN2 with BIN2,
+  PWMA with PWMB, and the outputs paired). This doubles the current it can deliver. Logic runs from 3.3 V (VCC); the motor
+  supply (VM) comes from the power bank.</li>
+  <li><b>R7, standby pull-down.</b> Holds STBY low, so the motor is off whenever the ESP32 is not actively driving the pin:
+  during reset, during boot, or after a watchdog reset.</li>
+  <li><b>Encoder.</b> Powered from 3.3 V, so its A/B outputs (pulled up inside the encoder) never exceed the ESP32’s
+  3.3 V input limit.</li>
+  <li><b>LCD.</b> SPI write-only: clock (labelled SCL), data (labelled SDA), chip select, data/command and reset. The
+  backlight is tied on.</li>
+  <li><b>Nav switch.</b> The common contact goes to ground. Left, right and push go to three GPIOs with internal
+  pull-ups, so a press reads as low. Up and down are not connected.</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="power-and-grounding"><span class="num">4</span>Power and grounding</h2>
+
+<p>There are two supplies. The <b>PC’s USB</b> powers the DevKit, and through its 3.3 V regulator also the front end,
+LCD, encoder and driver logic. The <b>power bank</b> powers only the motor (the driver’s VM pin). Their grounds
+must be connected, for the reason below.</p>
+
+<div class="callout"><span class="title">Can the motor driver have its own ground?</span>
+<p>Not a separate one. The driver’s inputs (PWM, IN1, IN2, STBY) are voltages measured against <i>its</i> ground, and the
+ESP32 produces them against <i>its</i> ground. The encoder’s outputs work the same way in reverse. If the two grounds aren’t
+connected, those signals have no common reference: the driver may ignore them, act randomly, or see voltages
+outside its limits. The TB6612’s logic and power grounds also have to be at the same potential, so they can’t be split
+inside the driver either.</p>
+<p>What you <b>can</b> do, and should, is keep the <b>motor current</b> out of the ground that the
+<b>analog front end</b> uses. Connect everything at one point, and route the heavy current so that it never flows
+through the signal ground.</p>
+</div>
+
+<figure class="diagram"><pre class="mermaid">
+flowchart LR
+    PB["Power bank"] ==>|"+5 V (motor current)"| VM["Driver VM"]
+    PB ==>|"− (motor current returns here)"| DG["Driver GND"]
+    DG ---|"one wire: reference only"| EG["DevKit GND"]
+    AFE["Front end GND"] --- EG
+    LCD["LCD GND"] --- EG
+    ENC["Encoder GND"] --- EG
+    NAV["Nav switch common"] --- EG
+    EG ---|"USB"| PC["PC"]
+</pre><figcaption>Star ground. Thick arrows: motor current, which stays between the power bank and the driver. Thin
+lines: signal grounds, which meet at the DevKit.</figcaption></figure>
+
+<ol>
+  <li><b>Power bank − straight to the driver’s GND pin</b>, next to VM. The motor current (up to 1.5 A at stall)
+  then flows only around the loop power bank → driver → motor → driver → power bank.</li>
+  <li><b>One wire from the driver’s GND to a DevKit GND pin.</b> It carries only the tiny return currents of the
+  logic signals, and gives the driver and the ESP32 the same reference.</li>
+  <li><b>Give the front end its own wire to a DevKit GND pin.</b> Don’t share a breadboard rail with the driver
+  or the motor. Any motor current in the front end’s ground appears directly in the audio.</li>
+  <li><b>Twist the motor’s two wires together</b>, and keep the encoder wires with their ground wire. Both reduce the
+  magnetic field the motor wiring radiates into the piezo wiring.</li>
+  <li><b>Recommended:</b> a bulk capacitor (for example 100 µF electrolytic) from VM to the driver’s GND, at the driver.
+  It supplies the motor’s start-up current locally, so the power bank’s cable doesn’t have to.</li>
+</ol>
+<p>Full isolation (digital isolators on the four control lines and the two encoder lines, plus a separate supply for
+the encoder) is possible but not worth it here. The firmware already throws away all audio recorded while the motor
+runs, so motor noise can only matter between moves, when the motor is off.</p>
+
+<!-- ============================================================== -->
+<h2 id="pin-map"><span class="num">5</span>Pin map</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Signal</th><th>GPIO</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Piezo (front end output)</td><td class="val">4</td><td>ADC1 channel 3, 0–3.3 V range</td></tr>
+<tr><td>Encoder A / B wires</td><td class="val">5 / 6</td><td>Hardware pulse counter, quadrature. The firmware treats them swapped (GPIO6 as A) so that positive moves count up</td></tr>
+<tr><td>Motor IN1 / IN2</td><td class="val">15 / 16</td><td>Direction (both channels)</td></tr>
+<tr><td>Motor PWM</td><td class="val">17</td><td>20 kHz</td></tr>
+<tr><td>Motor STBY</td><td class="val">18</td><td>R7 pull-down keeps the driver off during reset</td></tr>
+<tr><td>LCD SCL / SDA / CS</td><td class="val">12 / 11 / 10</td><td>SPI clock, data, chip select</td></tr>
+<tr><td>LCD DC / RST</td><td class="val">14 / 21</td><td>Data/command, reset</td></tr>
+<tr><td>Nav left / right / push</td><td class="val">39 / 40 / 41</td><td>Active low, internal pull-ups</td></tr>
+<tr><td>USB (console, viewer)</td><td class="val">19 / 20</td><td>Native USB port of the DevKit</td></tr>
+</tbody></table></div>
+
+</main>
+</div>
+
+<footer class="site-footer"><div class="inner">
+  Hardware · <a href="index.html">Architecture</a> · <a href="parameters.html">Parameters</a> · <a href="code.html">Code walkthrough</a> · <a href="background.html">Background</a>
+</div></footer>
+
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>

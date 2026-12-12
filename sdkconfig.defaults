@@ -1,0 +1,13 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# Console on the native USB port (USB-Serial-JTAG): fast enough for raw ADC capture.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# 1 ms ticks so the 5 ms motor loop and 10 ms button poll are exact.
+CONFIG_FREERTOS_HZ=1000
+
+# Task watchdog: reset (motor off via STBY pull-down) if a watched task hangs.
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=1
+CONFIG_ESP_TASK_WDT_PANIC=y

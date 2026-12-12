@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 1189 841">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+<marker id="arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#111"/></marker>
+</defs>
+<rect width="1189" height="841" fill="#fff"/>
+<rect x="590" y="140" width="210" height="400" rx="4" fill="#fff" stroke="#111" stroke-width="2.2"/>
+<text x="695.0" y="334.0" font-family="Helvetica, Arial, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">ESP32-S3</text>
+<text x="695.0" y="356.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#555">DevKitC-1</text>
+<rect x="50" y="165" width="130" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="115.0" y="192.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">PIEZO</text>
+<text x="115.0" y="211.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">27 mm disc</text>
+<rect x="250" y="165" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="350.0" y="192.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">ANALOG FRONT END</text>
+<text x="350.0" y="211.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">MCP6004</text>
+<rect x="250" y="300" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="350.0" y="327.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">NAV SWITCH</text>
+<text x="350.0" y="346.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">5-way</text>
+<rect x="250" y="435" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="350.0" y="462.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">LCD</text>
+<text x="350.0" y="481.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">ST7789 · 240×240</text>
+<polyline points="180.0,195.0 250.0,195.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="450.0,195.0 590.0,195.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="520.0" y="186.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Analog</text>
+<polyline points="450.0,330.0 590.0,330.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="520.0" y="321.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Digital</text>
+<polyline points="590.0,465.0 450.0,465.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="520.0" y="456.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">SPI</text>
+<rect x="950" y="120" width="190" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="1045.0" y="147.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">POWER BANK</text>
+<text x="1045.0" y="166.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">5 V</text>
+<rect x="950" y="250" width="190" height="70" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="1045.0" y="282.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">MOTOR DRIVER</text>
+<text x="1045.0" y="301.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">TB6612FNG</text>
+<rect x="950" y="400" width="190" height="80" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="1045.0" y="437.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">GEARMOTOR</text>
+<text x="1045.0" y="456.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">380:1 · 12 CPR encoder</text>
+<polyline points="1045.0,180.0 1045.0,250.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="1055.0" y="220.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">5 V</text>
+<polyline points="1045.0,320.0 1045.0,400.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="800.0,285.0 950.0,285.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="875.0" y="276.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">PWM</text>
+<polyline points="950.0,450.0 800.0,450.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="875.0" y="441.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Encoder</text>
+<rect x="615" y="640" width="160" height="56" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="695.0" y="673.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">PC</text>
+<polyline points="677.0,640.0 677.0,540.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="667.0" y="595.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="normal" fill="#555">5 V</text>
+<polyline points="713.0,540.0 713.0,640.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>
+<text x="723.0" y="595.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">UART</text>
+<polyline points="50.0,720.0 100.0,720.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="112.0" y="724.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">signal</text>
+<polyline points="50.0,746.0 100.0,746.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="112.0" y="750.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">power</text>
+<rect x="20" y="20" width="1149" height="801" fill="none" stroke="#111" stroke-width="2"/>
+<rect x="749" y="751" width="420" height="70" fill="none" stroke="#111" stroke-width="1.6"/>
+<polyline points="749.0,791.0 1169.0,791.0" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="959.0,791.0 959.0,821.0" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="1064.0,791.0 1064.0,821.0" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="761.0" y="778.0" font-family="Helvetica, Arial, sans-serif" font-size="17" text-anchor="start" font-weight="bold" fill="#111">SYSTEM BLOCK DIAGRAM</text>
+<text x="761.0" y="803.0" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">PROJECT</text>
+<text x="761.0" y="816.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">Automatic Guitar Tuner</text>
+<text x="971.0" y="803.0" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">REV</text>
+<text x="971.0" y="816.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">2</text>
+<text x="1076.0" y="803.0" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">DATE</text>
+<text x="1076.0" y="816.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">2026-12-05</text>
+</svg>

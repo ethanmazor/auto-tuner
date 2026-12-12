@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firmware architecture · Automatic guitar tuner</title>
+<meta name="description" content="How the automatic guitar tuner turns a plucked string into a motor move: signal path, move calculation, motor control and states.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header"><div class="inner">
+  <a class="brand" href="index.html"><span class="dot"></span>Automatic guitar tuner</a>
+  <nav class="site-nav">
+    <a href="index.html">Architecture</a>
+    <a href="parameters.html">Parameters</a>
+    <a href="code.html">Code walkthrough</a>
+    <a href="hardware.html">Hardware</a>
+    <a href="background.html">Background</a>
+  </nav>
+</div></header>
+
+<div class="layout">
+<aside class="toc"><div class="label">On this page</div><ol></ol></aside>
+<main>
+
+<h1>Firmware architecture</h1>
+<p class="lede">How a plucked string becomes a motor move: where the samples come from, how they become a
+pitch error in cents, how the firmware decides how far to turn the tuning peg, and how it makes the motor
+turn exactly that far. This page describes the design without referring to the source code. The
+<a href="code.html">code walkthrough</a> shows the code for each part.</p>
+
+<div class="cards">
+  <div class="card"><h3>The short version</h3><p>Listen, measure how many cents off the string is, turn the
+  peg by an amount proportional to that error, listen again. Repeat until the string is within ±5 cents.</p></div>
+  <div class="card"><h3>The key number</h3><p><b>k</b>: how many cents the pitch changes per encoder count of motor
+  rotation. It is set for each string and is what converts “30 cents flat” into “turn 225 counts”.</p></div>
+  <div class="card"><h3>Closed twice</h3><p>The <b>encoder</b> makes each move land on its count. The <b>pickup</b>
+  checks the result and corrects for any error in k.</p></div>
+</div>
+
+<!-- ============================================================== -->
+<h2 id="the-hardware-path"><span class="num">1</span>The hardware path</h2>
+
+<p>The firmware sits in the middle of a loop that starts and ends at the string:</p>
+
+<figure class="diagram"><pre class="mermaid">
+flowchart LR
+    STR(["String"]) --> PZ["Piezo pickup<br/>+ analog front end"]
+    PZ --> ADC["ADC<br/>8 kHz"]
+    ADC --> MCU{{"Firmware"}}
+    MCU -->|"direction<br/>+ PWM"| DRV["Motor driver"]
+    DRV --> MOT["Gearmotor<br/>+ encoder"]
+    MOT --> PEG["Tuner key<br/>→ string tension"]
+    MOT -. "encoder counts" .-> MCU
+</pre><figcaption>Turning the key changes the string’s tension and so its pitch, which the pickup hears on the next pluck: the loop closes through the string.</figcaption></figure>
+
+<ul>
+  <li><b>Piezo + analog front end:</b> the piezo produces a small AC voltage. The front end centres it at half the
+  supply voltage, so the ADC (which only reads positive voltages) sees the whole wave. It also amplifies it and low-pass filters it
+  (corner ≈ 1.5 kHz), so little is left above 4 kHz, where sampling at 8 kHz would alias.</li>
+  <li><b>ADC:</b> samples 8000 times per second, 12 bits (0–4095; silence sits near 2048).</li>
+  <li><b>Gearmotor + encoder:</b> the encoder produces 4550 counts per turn of the output shaft. The output shaft
+  turns the guitar’s tuner key directly, so one count is 1/4550 of a key turn (0.08°).</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="two-tasks-running-side-by-side"><span class="num">2</span>Two tasks running side by side</h2>
+
+<p>The firmware runs two independent loops (FreeRTOS tasks), one on each CPU core of the ESP32-S3:</p>
+
+<figure class="diagram"><pre class="mermaid">
+flowchart LR
+    NAV["Nav switch"] --> UI
+    KEYS["PC viewer keys"] --> UI
+    UI["Interface task<br/>core 0 · low priority<br/>runs every 10 ms"] -->|"commands (queue)<br/>arm, next string, jog …"| TT
+    UI -. "stop flag (instant)" .-> TT
+    TT["Tuning task<br/>core 1 · high priority<br/>audio → pitch → decide → motor"] -->|"status snapshot"| UI
+    UI --> LCD["LCD"]
+    ADC["ADC"] --> TT
+    TT --> MOT["Motor"]
+</pre></figure>
+
+<ul>
+  <li><b>The tuning task</b> owns the audio and the motor. Everything between the ADC and the motor happens here, one
+  step after another, in one loop. Because it never shares the motor or the audio with anything else, there is no
+  risk of two pieces of code driving the motor at once.</li>
+  <li><b>The interface task</b> turns button presses and PC keys into commands, and draws the latest status on the
+  LCD. It never touches the audio or the motor.</li>
+  <li>They communicate in two ways. <b>Commands</b> go through a queue that the tuning task checks between steps.
+  The <b>status</b> (state, string, latest reading) is a snapshot that the interface task copies whenever it redraws.
+  A <b>stop flag</b> is set instantly when Push or Stop is pressed. A motor move checks it every 5 ms, so a
+  move can be stopped while it is in progress.</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="the-full-path-step-by-step"><span class="num">3</span>The full path, step by step</h2>
+
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    ADC["ADC fills a buffer in the background<br/>8000 samples/s"]
+    READ["Read a block of 256 samples (32 ms)"]
+    WIN["Keep the latest 2048 samples (256 ms)<br/>analyse every 512 new samples (64 ms)"]
+    AN["Measure the window<br/>loud enough? → pitch → cents off target"]
+    LIS["Filter readings<br/>skip the pluck’s attack and the time right after a move<br/>wait for two readings that agree"]
+    DEC["Error = average of the two readings"]
+    INT{"Both within ±5 c?"}
+    SIZE["Move size<br/>counts = 0.75 × (aim − error) ÷ k"]
+    DIR["Convert to motor direction<br/>(which way tightens this string)"]
+    MOT["Drive the motor until the encoder<br/>has counted far enough"]
+    FL["Throw away audio recorded during the move<br/>wait for the string to settle"]
+    DONE["IN TUNE<br/>show it for 2 s, select the next string"]
+
+    ADC --> READ --> WIN --> AN --> LIS --> DEC --> INT
+    INT -- yes --> DONE
+    INT -- no --> SIZE --> DIR --> MOT --> FL --> WIN
+</pre></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Step</th><th>Happens</th><th>Produces</th></tr></thead>
+<tbody>
+<tr><td>Sample</td><td>continuously, 8 kHz, in hardware</td><td>12-bit numbers, rest ≈ 2048</td></tr>
+<tr><td>Read</td><td>every 32 ms</td><td>256 samples scaled to −1 … +1</td></tr>
+<tr><td>Window</td><td>every 64 ms</td><td>the latest 2048 samples (256 ms of sound)</td></tr>
+<tr><td>Measure</td><td>every 64 ms</td><td>a <b>reading</b>: loud enough? pitch found? frequency, <b>cents</b></td></tr>
+<tr><td>Filter</td><td>every reading, while tuning</td><td>a pair of trusted, agreeing readings</td></tr>
+<tr><td>Decide</td><td>when a pair arrives</td><td>in tune, a fault, or a move size in encoder counts</td></tr>
+<tr><td>Move</td><td>a fraction of a second; the loop waits for it</td><td>the counts the motor actually turned</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="from-sound-to-a-cents-reading"><span class="num">4</span>From sound to a cents reading</h2>
+
+<p>Every 64 ms the firmware measures the latest 256 ms of sound and produces one reading:</p>
+<ol>
+  <li><b>Is there a note?</b> Remove the DC offset and compute the RMS level. Below the <i>signal gate</i> the
+  window counts as silence (the display says PLUCK) and nothing else is computed.</li>
+  <li><b>What is the pitch?</b> The YIN algorithm finds the period of the waveform, searching only within ±4 semitones
+  of the selected string. This avoids locking onto a harmonic. YIN also reports a <i>confidence</i>.</li>
+  <li><b>Is it trustworthy?</b> Readings with low confidence are discarded.</li>
+  <li><b>How far off?</b> Convert the frequency to cents relative to the target note:</li>
+</ol>
+<div class="formula">cents = 1200 × log₂( f_measured ÷ f_target )        negative = flat, positive = sharp
+100 cents = 1 semitone</div>
+<p>Example: low E target 82.41 Hz, measured 81.00 Hz → 1200 × log₂(81.00 ÷ 82.41) = <b>−29.9 cents</b> (flat).
+The <a href="background.html">Background</a> page explains cents, harmonics and YIN.</p>
+
+<!-- ============================================================== -->
+<h2 id="which-readings-are-trusted"><span class="num">5</span>Which readings are trusted</h2>
+
+<p>A reading only counts towards a decision if it passes three filters:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Filter</th><th>Why</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Not in the first part of a pluck</td><td>A hard pluck stretches the string, so the note starts sharp and glides down</td><td class="val">600 ms</td></tr>
+<tr><td>Not just after a move</td><td>The string and the guitar are still vibrating from the motor</td><td class="val">300 ms</td></tr>
+<tr><td>Agrees with the previous reading</td><td>One bad window must never turn the peg</td><td class="val">within 5 c</td></tr>
+</tbody></table></div>
+<p>The decision uses the <b>average of the two agreeing readings</b> as the error. After each decision both are
+discarded, so every decision is based on two new readings.</p>
+
+<!-- ============================================================== -->
+<h2 id="how-far-to-turn-the-peg"><span class="num">6</span>How far to turn the peg</h2>
+
+<p>This is the core of the tuner: turning a pitch error in cents into a number of encoder counts.</p>
+
+<h3>The model</h3>
+<p>Over the small range the tuner works in, the change in pitch is proportional to how far the key turns:</p>
+<div class="formula">pitch change (cents)  ≈  k × encoder counts turned          k = cents per count, one value per string</div>
+<p>k is different for every string. It depends on the string’s thickness and tension and on the tuner’s gear
+ratio. The <a href="background.html#peg-mechanics">Background</a> page explains why. Each string’s k is measured
+by calibration. Until then all are set to 0.1, which is deliberately high: an overestimated k gives moves that
+are <i>too small</i>, which is slow but safe (see “What if k is wrong” below).</p>
+
+<h3>The calculation</h3>
+<p>The firmware inverts the model (counts = cents ÷ k), but adds a few rules:</p>
+<div class="formula">1. In tune?        |error| ≤ 5 c                      → no move, done
+2. Aim:            flat  → aim = 0 c
+                   sharp → aim = −15 c                (go below the note on purpose)
+3. Distance:       distance = aim − error             (cents to travel; + = tighten)
+4. Raw counts:     counts = distance ÷ k
+5. Damping:        counts = 0.75 × counts             (go 75 % of the way, then measure again)
+6. String guard:   never tighten unless the error is below −5 c
+7. Limits:         at least 30 counts, at most 1140 counts (¼ turn)
+8. Direction:      tightening is one motor direction on the bass side and the other on the treble side
+9. Turn budget:    if this attempt’s total would pass 9100 counts (2 turns) → stop with a fault</div>
+
+<p>Every rule after step 4 is there for safety or accuracy:</p>
+<ul>
+  <li><b>Damping (step 5)</b> means the model is never fully trusted. Each move removes most of the error and
+  the next measurement fixes the rest. This is a proportional controller with gain 0.75. There is no integral
+  or derivative term, because each step waits for a fresh measurement.</li>
+  <li><b>Aiming below the note when sharp (step 2)</b> means the final move into tune is always a <i>tightening</i>
+  move. Gears have play (backlash) and a string can stick in the nut. Finishing every time in the same direction
+  takes up the slack the same way each time, so the string stays where the tuner left it. This is the same
+  reason players tune up to a note rather than down to it.</li>
+  <li><b>The string guard (step 6)</b> means a wrong reading near the note can only ever loosen the string, never
+  over-tighten it.</li>
+  <li><b>The minimum of 30 counts (step 7)</b> is how far the motor coasts after braking anyway, so smaller moves
+  are not possible. <b>The maximum of 1140</b> limits how much a single wrong reading can change.</li>
+</ul>
+
+<div class="calc">
+  <h3>Try it</h3>
+  <div class="controls">
+    <div><label for="mc-string">String</label><select id="mc-string"></select></div>
+    <div><label for="mc-cents">Reading <span id="mc-cents-out"></span></label>
+      <input id="mc-cents" type="range" min="-80" max="80" step="0.1" value="-30"></div>
+    <div><label for="mc-k">Configured k (c/count)</label><input id="mc-k" type="number" min="0.005" max="1" step="0.005" value="0.1"></div>
+    <div><label for="mc-ratio">Real k vs configured <span id="mc-ratio-out"></span></label>
+      <input id="mc-ratio" type="range" min="0.2" max="2.5" step="0.05" value="1"></div>
+  </div>
+  <div class="hint" id="mc-freq"></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Step</th><th>Value</th></tr></thead>
+    <tbody id="mc-steps"></tbody>
+  </table></div>
+  <div class="result" id="mc-result"></div>
+  <h4>Whole attempt (readings after each move)</h4>
+  <div class="sim" id="mc-sim"></div>
+  <div class="hint"><span id="mc-sim-verdict"></span> Idealised: exact readings, and the motor lands exactly on its count.</div>
+</div>
+
+<h3>Worked example 1: low E, 30 cents flat</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Step</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Two readings</td><td>−29.6 c and −30.4 c → error <b>−30.0 c</b></td></tr>
+<tr><td>Aim</td><td>0 c (flat)</td></tr>
+<tr><td>Distance</td><td>0 − (−30.0) = +30.0 c</td></tr>
+<tr><td>Raw counts</td><td>30.0 ÷ 0.1 = 300</td></tr>
+<tr><td>Damped</td><td>0.75 × 300 = <b>225 counts</b>, tighten</td></tr>
+<tr><td>Direction</td><td>low E is on the bass side: tighten = positive motor direction → <b>+225</b></td></tr>
+<tr><td>Key turns</td><td>225 ÷ 4550 of a turn ≈ 18°</td></tr>
+<tr><td>Expected result</td><td>−30.0 + 225 × 0.1 = <b>−7.5 c</b></td></tr>
+</tbody></table></div>
+<p>Next round, from −7.5 c: 0.75 × 7.5 ÷ 0.1 ≈ <b>56 counts</b> → about −1.9 c → both readings within ±5 c →
+<b>IN TUNE</b> after two moves.</p>
+
+<h3>Worked example 2: G string, 12 cents sharp</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Step</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Error</td><td><b>+12 c</b></td></tr>
+<tr><td>Aim</td><td>−15 c (sharp: overshoot to the flat side on purpose)</td></tr>
+<tr><td>Distance</td><td>−15 − 12 = −27 c</td></tr>
+<tr><td>Damped counts</td><td>0.75 × −27 ÷ 0.1 ≈ <b>−203</b>, loosen</td></tr>
+<tr><td>Direction</td><td>G is on the treble side: loosen = positive motor direction → <b>+203</b></td></tr>
+<tr><td>Expected result</td><td>about −8 c, then one tightening move of about 62 counts brings it into the band</td></tr>
+</tbody></table></div>
+
+<h3>What if k is wrong</h3>
+<p>Because every move is followed by a new measurement, a wrong k makes tuning slower, not wrong, as long as k is
+not too far <i>underestimated</i>. The table below simulates an attempt that starts 30 c flat, using the same rule
+as the firmware. You can try other cases with the calculator above.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Real k ÷ configured k</th><th>Each move covers</th><th>Moves from −30 c</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td class="num">&lt; 0.2</td><td class="num">&lt; 15 %</td><td class="num">—</td><td>The first move looks like slipping: DIRECTION fault</td></tr>
+<tr><td class="num">0.35</td><td class="num">26 %</td><td class="num">6</td><td>Slow approach from below. This is roughly the high E string before calibration.</td></tr>
+<tr><td class="num">0.5</td><td class="num">38 %</td><td class="num">4</td><td>Slow but steady</td></tr>
+<tr class="hl"><td class="num">1</td><td class="num">75 %</td><td class="num">2</td><td>As designed</td></tr>
+<tr><td class="num">1.25</td><td class="num">94 %</td><td class="num">1</td><td>One shot</td></tr>
+<tr><td class="num">1.5</td><td class="num">113 %</td><td class="num">1</td><td>Overshoots slightly, but usually lands in the band (1–3 moves depending on the start)</td></tr>
+<tr><td class="num">≥ 1.7</td><td class="num">≥ 128 %</td><td class="num">—</td><td><b>Never settles.</b> It overshoots to the sharp side, the −15 c aim pushes it further flat, and it swings between about −30 c and +15 c until the 2-turn budget stops it (TURN LIMIT)</td></tr>
+<tr><td class="num">negative</td><td>wrong way</td><td class="num">—</td><td>Caught after the first move: DIRECTION fault</td></tr>
+</tbody></table></div>
+<div class="callout warn"><span class="title">Rule of thumb</span>Keep 0.75 × (real k ÷ configured k) below about 1.2, i.e. never
+configure k lower than about 60 % of the real value. When in doubt, err high: too-high k costs extra moves; too-low k
+can hunt.</div>
+
+<h3>How many moves to expect</h3>
+<p>Simulated over 4000 attempts starting anywhere from 50 c flat to 50 c sharp. The simulation includes reading noise
+(0.7 c) and coast scatter (±6 counts), with the same rule as the firmware:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>k</th><th class="num">1 move</th><th class="num">≤ 2 moves</th><th class="num">≤ 3 moves</th></tr></thead>
+<tbody>
+<tr class="hl"><td>Calibrated (real k within ±15 %)</td><td class="num">41 %</td><td class="num">96 %</td><td class="num">100 %</td></tr>
+<tr><td>Uncalibrated (real k 0.35–1.5× configured)</td><td class="num">36 %</td><td class="num">78 %</td><td class="num">90 %</td></tr>
+</tbody></table></div>
+<p>One move is the ceiling for about half the starts: a string that starts <b>sharp</b> always takes at least two
+moves (loosen below the note, then tighten into the band), because of the “aim below” rule. A flat string with a
+calibrated k is usually done in one.</p>
+
+<h3>The direction check</h3>
+<p>After the first move of each attempt, the firmware compares what happened with what k predicted. The pitch must have
+moved the commanded way, by at least 20 % of the predicted amount. If not, the motor is turning the wrong way
+for this string, or the coupler is slipping on the key, and the tuner stops with a DIRECTION fault before it
+can do more damage. Every move also records its measured k (change in cents ÷ counts moved). The calibration
+tools use this data.</p>
+
+<!-- ============================================================== -->
+<h2 id="driving-the-motor"><span class="num">7</span>Driving the motor</h2>
+
+<p>The motor is controlled by <b>distance, not time</b>: it runs until the encoder says it has turned far enough.</p>
+
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    S["Zero the encoder count<br/>enable the driver, set direction, full power"] --> W["wait 5 ms"]
+    W --> C{"counted ≥ target − 30?"}
+    C -- yes --> B["Brake: short the motor terminals<br/>for 100 ms"]
+    C -- no --> F{"stop pressed?<br/>no progress for 100 ms?<br/>more than 50 counts the wrong way?<br/>running over 3 s?"}
+    F -- no --> W
+    F -- yes --> B
+    B --> O["Driver off<br/>read the final count (includes coasting)"]
+</pre></figure>
+
+<ul>
+  <li><b>Encoder:</b> two signals (A and B) a quarter-cycle apart. A hardware counter counts every edge of both,
+  without any CPU work: 12 counts per motor revolution × 379 gear reduction = 4550 counts per output turn. Which
+  signal changes first gives the direction.</li>
+  <li><b>Full power, always:</b> the motor is rated for 6 V and runs from a 5 V supply. Running at 100 % is therefore safe,
+  and it gives the most torque for a stiff peg. Speed is not regulated; accuracy comes from stopping at the right count.</li>
+  <li><b>Brake lead:</b> after braking, the motor and gearbox still coast about 30 counts, so it brakes 30 counts early
+  (never more than half the move). Any remaining error is fixed by the next measurement, not by the motor.</li>
+  <li><b>Stops:</b> Push/Stop (checked every 5 ms); <b>STALL</b> (no new progress for 100 ms, e.g. a jammed peg);
+  <b>ENCODER</b> (counting the wrong way, which means a wiring fault); <b>MOVE TIMEOUT</b> (3 s). Every stop brakes
+  immediately and switches the driver off.</li>
+  <li>After every move the audio recorded while the motor ran is thrown away, so motor noise never reaches the
+  pitch measurement.</li>
+</ul>
+
+<!-- ============================================================== -->
+<h2 id="one-tuning-cycle-in-time"><span class="num">8</span>One tuning cycle in time</h2>
+
+<figure class="diagram"><pre class="mermaid">
+sequenceDiagram
+    participant S as String
+    participant A as Audio + pitch
+    participant T as Tuning logic
+    participant M as Motor
+    S->>A: pluck
+    Note over A,T: first 600 ms ignored (attack)
+    A->>T: reading −29.6 c
+    A->>T: reading −30.4 c (agrees)
+    T->>T: error −30.0 c → +225 counts
+    T->>M: move +225
+    M-->>T: moved +228 (incl. coasting)
+    T->>A: discard audio, restart window
+    Note over A,T: window refills (256 ms), settle (300 ms)
+    S->>A: still ringing at the new pitch
+    A->>T: reading −7.3 c
+    A->>T: reading −7.7 c
+    T->>M: move +56
+    A->>T: −2.0 c, −1.8 c
+    T->>T: IN TUNE (2 moves)
+</pre></figure>
+
+<p>Roughly 0.1–0.3 s of motor movement per round, then about 0.4 s until the next two trusted readings. If the
+string stops ringing, the display asks for another pluck. If the tuner is armed with no sound for 20 s, it goes
+back to idle.</p>
+
+<div class="callout"><span class="title">Why the LCD and the viewer pause during every move</span>
+<p>While the motor runs, the tuning task is busy in the motor loop. It does not read audio, measure pitch, or
+send data to the PC. Afterwards it discards the audio recorded during the move and has to collect a fresh 256 ms
+window before the next reading. As a result:</p>
+<ul>
+  <li>the <b>PC viewer’s</b> waveform and readings stop for the length of the move, then resume about 0.3 s later;</li>
+  <li>the <b>LCD</b> keeps being redrawn by the other core, but it has nothing new to show. It says TUNING with the last
+  needle position, then the needle jumps or disappears when fresh readings arrive.</li>
+</ul>
+<p>This is intended: no measurement may include motor noise. It is not the watchdog. The watchdog is fed every
+5 ms inside the motor loop. If it ever fired, the chip would reboot: the LCD would go black and restart on low E,
+the viewer stream would stop until restarted, and the log would show “Task watchdog got triggered”.</p>
+</div>
+
+<!-- ============================================================== -->
+<h2 id="states"><span class="num">9</span>States</h2>
+
+<figure class="diagram"><pre class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --> IDLE
+    IDLE --> LISTEN: Push
+    LISTEN --> MOVE: off by more than 5 c
+    MOVE --> LISTEN: move done
+    LISTEN --> IN_TUNE: within ±5 c
+    IN_TUNE --> IDLE: after 2 s
+    LISTEN --> IDLE: cancel
+    MOVE --> IDLE: stop
+    LISTEN --> FAULT: check failed
+    MOVE --> FAULT: motor fault
+    FAULT --> IDLE: Push
+</pre></figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>State</th><th>Display</th><th>Motor</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>IDLE</td><td>PUSH TO TUNE</td><td>off</td><td>Choose a string with left/right; bench jogs allowed from the PC</td></tr>
+<tr><td>LISTEN</td><td>PLUCK / LISTENING / NO PITCH</td><td>off</td><td>Armed, collecting readings</td></tr>
+<tr><td>MOVE</td><td>TUNING</td><td>running</td><td>One move in progress</td></tr>
+<tr><td>IN_TUNE</td><td>IN TUNE (green)</td><td>off</td><td>Shown 2 s, then the next string is selected</td></tr>
+<tr><td>FAULT</td><td>the reason, in red</td><td>off</td><td>Needs a Push to clear</td></tr>
+</tbody></table></div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Transition</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>IDLE → LISTEN</td><td>Push (nav switch or viewer)</td></tr>
+<tr><td>LISTEN → MOVE</td><td>two agreeing readings, error outside ±5 c</td></tr>
+<tr><td>MOVE → LISTEN</td><td>the move finished normally; readings are ignored for the next 300 ms</td></tr>
+<tr><td>LISTEN → IN_TUNE</td><td>both readings within ±5 c</td></tr>
+<tr><td>IN_TUNE → IDLE</td><td>after 2 s, or on Push; the next string is selected</td></tr>
+<tr><td>LISTEN → IDLE</td><td>Push (cancel), or 20 s without sound</td></tr>
+<tr><td>MOVE → IDLE</td><td>Push or Stop during the move; the motor brakes within ~5 ms</td></tr>
+<tr><td>LISTEN → FAULT</td><td>TOO SHARP, DIRECTION or TURN LIMIT</td></tr>
+<tr><td>MOVE → FAULT</td><td>STALL, ENCODER or MOVE TIMEOUT</td></tr>
+<tr><td>FAULT → IDLE</td><td>Push</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="safety-checks"><span class="num">10</span>Safety checks</h2>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Check</th><th>Trips when</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>String guard</td><td>a move would tighten a string that is not flat</td><td>no move</td></tr>
+<tr><td>Too sharp</td><td>reading more than 150 c sharp (wrong string selected?)</td><td>FAULT TOO SHARP</td></tr>
+<tr><td>Direction</td><td>the first move had the wrong sign, or under 20 % of the predicted effect</td><td>FAULT DIRECTION</td></tr>
+<tr><td>Turn budget</td><td>more than 9100 counts (2 key turns) in one attempt</td><td>FAULT TURN LIMIT</td></tr>
+<tr><td>Stall</td><td>no progress for 100 ms with the motor on</td><td>FAULT STALL</td></tr>
+<tr><td>Encoder</td><td>more than 50 counts against the commanded direction</td><td>FAULT ENCODER</td></tr>
+<tr><td>Timeout</td><td>a move longer than 3 s</td><td>FAULT MOVE TIMEOUT</td></tr>
+<tr><td>Cancel</td><td>Push or Stop during a move</td><td>brake within ~5 ms, IDLE</td></tr>
+<tr><td>Watchdog</td><td>the tuning task stops responding for 1 s</td><td>chip resets; a pull-down resistor holds the motor driver off during the reset</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="tunable-parameters"><span class="num">11</span>Tunable parameters</h2>
+
+<p>Almost every number on this page can be changed. The ones that matter most for tuning quality:</p>
+<div class="cards">
+  <div class="card"><h3>k per string</h3><p>Cents per count. Sets the size of every move. Measure it by calibration.</p></div>
+  <div class="card"><h3>Tighten direction per string</h3><p>Which motor direction tightens each string.</p></div>
+  <div class="card"><h3>Brake lead</h3><p>How early to brake. Measure it with the overshoot test.</p></div>
+  <div class="card"><h3>Attack skip and settle time</h3><p>How long to ignore after a pluck and after a move.</p></div>
+  <div class="card"><h3>Signal gate</h3><p>The quietest sound that counts as a note. Set it from the noise floor.</p></div>
+  <div class="card"><h3>In-tune band and damping</h3><p>Accuracy against number of moves.</p></div>
+</div>
+<p><a href="parameters.html">All parameters →</a> covers what each one does, what happens if you raise or lower it,
+and how to measure it.</p>
+
+</main>
+</div>
+
+<footer class="site-footer"><div class="inner">
+  Firmware architecture · ESP32-S3 automatic guitar tuner ·
+  <a href="parameters.html">Parameters</a> · <a href="code.html">Code walkthrough</a> · <a href="hardware.html">Hardware</a> · <a href="background.html">Background</a>
+</div></footer>
+
+<script type="module" src="assets/site.js"></script>
+<script type="module" src="assets/move-calculator.js"></script>
+</body>
+</html>

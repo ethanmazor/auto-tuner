@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunable parameters · Automatic guitar tuner</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header"><div class="inner">
+  <a class="brand" href="index.html"><span class="dot"></span>Automatic guitar tuner</a>
+  <nav class="site-nav">
+    <a href="index.html">Architecture</a>
+    <a href="parameters.html">Parameters</a>
+    <a href="code.html">Code walkthrough</a>
+    <a href="hardware.html">Hardware</a>
+    <a href="background.html">Background</a>
+  </nav>
+</div></header>
+
+<div class="layout">
+<aside class="toc"><div class="label">On this page</div><ol></ol></aside>
+<main>
+
+<h1>Tunable parameters</h1>
+<p class="lede">Every number that changes how the tuner behaves: what it controls, what happens if you raise or
+lower it, and how to choose it. The <a href="code.html#parameters-in-code">code walkthrough</a> lists where each
+one is defined.</p>
+
+<p><span class="tag est">estimate</span> means the value is a starting guess, to be replaced by a measurement.
+<span class="tag ok">set</span> means the value is a design choice or has already been measured. The measuring
+tools are the PC viewer’s <b>Calibrate</b>, <b>Overshoot test</b> and <b>Record session</b> panels, and the
+session report script, which reads a recorded session and suggests values.</p>
+
+<!-- ============================================================== -->
+<h2 id="per-string-calibration"><span class="num">1</span>Per-string calibration</h2>
+<p>These have the biggest effect on how quickly and reliably each string tunes. Each string has its own value.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Raise it</th><th>Lower it</th><th>How to set</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>k</b> (cents per count)<span class="val">0.1 all <span class="tag est">estimate</span></span></td>
+<td>Size of every move: counts = cents ÷ k</td>
+<td>Smaller moves; more moves to reach the note. Above 5× the real k the first move looks like slipping (DIRECTION fault)</td>
+<td>Bigger moves. Below about 60 % of the real k the tuner overshoots and <b>hunts</b> until TURN LIMIT</td>
+<td>Calibrate panel, or the k values in the session report. Physics suggests roughly 0.03–0.1 (see <a href="background.html#peg-mechanics">Background</a>)</td></tr>
+<tr><td class="pname"><b>Tighten direction</b><span class="val">+ + + − − − <span class="tag est">estimate</span></span></td>
+<td>Which motor direction raises the pitch, for E A D G B E</td>
+<td colspan="2">Wrong sign: the first move goes the wrong way, and the DIRECTION fault stops it</td>
+<td>Calibrate panel (it reports the sign). On a 3+3 headstock the two sides are mirrored</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="move-calculation"><span class="num">2</span>Move calculation</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Raise it</th><th>Lower it</th><th>How to set</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>In-tune band</b><span class="val">±5 c <span class="tag ok">set</span></span></td>
+<td>When to stop</td><td>Fewer moves, less accurate</td>
+<td>More accurate, but if it is close to the reading noise the tuner keeps making tiny moves</td>
+<td>Keep it above 2–3× the spread of readings on a steady note (MAD, from the analysis tool on recorded plucks). ±5 c is close to the smallest pitch difference most listeners can hear</td></tr>
+<tr><td class="pname"><b>Damping</b><span class="val">0.75 <span class="tag ok">set</span></span></td>
+<td>Fraction of the computed distance moved each time (the controller gain)</td>
+<td>Fewer moves, but less tolerance for k error</td><td>More moves, more tolerance</td>
+<td>Keep damping × (real k ÷ configured k) under ~1.2. Raise it only once every k is calibrated</td></tr>
+<tr><td class="pname"><b>Sharp aim</b><span class="val">−15 c <span class="tag ok">set</span></span></td>
+<td>Where to aim when the string is sharp, so the last move is always a tighten</td>
+<td>(towards 0) Risk of finishing with a loosening move</td><td>(more negative) An extra move every time the string starts sharp</td>
+<td>Must be outside the in-tune band (below −5 c) and larger than the backlash plus the typical overshoot</td></tr>
+<tr><td class="pname"><b>Minimum move</b><span class="val">30 counts <span class="tag ok">set</span></span></td>
+<td>Smallest move made</td><td>Coarser final moves (can jump over the band if k is high)</td>
+<td>Pointless below the coast distance; the motor coasts this far anyway</td><td>Same as the brake lead</td></tr>
+<tr><td class="pname"><b>Maximum move</b><span class="val">1140 counts (¼ turn) <span class="tag ok">set</span></span></td>
+<td>Largest single move</td><td>Faster from far out of tune; a bad reading can do more damage</td><td>More moves for badly detuned strings</td><td>Safety choice</td></tr>
+<tr><td class="pname"><b>Reading agreement</b><span class="val">5 c <span class="tag ok">set</span></span></td>
+<td>How close two readings must be to act</td><td>Acts on noisier pairs</td><td>Waits longer; may wait forever on a noisy string</td><td>A few times the reading spread</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="listening-and-timing"><span class="num">3</span>Listening and timing</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Raise it</th><th>Lower it</th><th>How to set</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>Attack skip</b><span class="val">600 ms <span class="tag ok">set</span></span></td>
+<td>Readings ignored after a pluck starts (the pitch glides down at first)</td>
+<td>Slower to start; less of the note is left to use</td><td>Decisions based on the sharp attack: loosens too much</td>
+<td>Session report “attack glide”: time until readings stay within ~1 c</td></tr>
+<tr><td class="pname"><b>Settle time</b><span class="val">300 ms <span class="tag est">estimate</span></span></td>
+<td>Readings ignored after a move</td><td>Slower rounds</td><td>Readings disturbed by the move</td>
+<td>Session report “settle after moves”</td></tr>
+<tr><td class="pname"><b>Idle timeout</b><span class="val">20 s <span class="tag ok">set</span></span></td>
+<td>Armed with no sound this long → idle</td><td>Waits longer for a pluck</td><td>Gives up sooner</td><td>Convenience</td></tr>
+<tr><td class="pname"><b>In-tune display</b><span class="val">2 s <span class="tag ok">set</span></span></td>
+<td>How long IN TUNE is shown before moving to the next string</td><td colspan="2">Convenience only</td><td>—</td></tr>
+<tr><td class="pname"><b>Reading hold</b><span class="val">0.5 s</span></td><td>How long the LCD needle stays after the last valid reading</td><td colspan="2">Display only</td><td>—</td></tr>
+<tr><td class="pname"><b>No-pitch delay</b><span class="val">1 s</span></td><td>Sound but no valid reading this long → NO PITCH</td><td colspan="2">Display only</td><td>—</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="pitch-measurement"><span class="num">4</span>Pitch measurement</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Raise it</th><th>Lower it</th><th>How to set</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>Signal gate</b> (RMS)<span class="val">0.02 of full scale <span class="tag est">estimate</span></span></td>
+<td>Quietest sound treated as a note</td><td>Needs harder plucks; the note “ends” sooner</td>
+<td>Background noise counts as a note: NO PITCH, or false readings</td>
+<td>About 2–3× the noise floor (session report), or the analysis sweep on recordings</td></tr>
+<tr><td class="pname"><b>Pitch threshold</b> (YIN)<span class="val">0.15 <span class="tag est">estimate</span></span></td>
+<td>How clear a repetition must be to count as a period</td>
+<td>More readings, more risk of a wrong period</td><td>Fewer, safer readings; the decaying tail of a note is lost sooner</td>
+<td>Analysis sweep on recorded plucks</td></tr>
+<tr><td class="pname"><b>Minimum confidence</b><span class="val">0.85 <span class="tag est">estimate</span></span></td>
+<td>Readings below this are rejected</td><td>Fewer, safer readings</td><td>More readings</td>
+<td>Analysis sweep. With the current values it is redundant: any period found under the 0.15 threshold already has confidence above 0.85. It only has an effect if set above 1 − threshold</td></tr>
+<tr><td class="pname"><b>Search range</b><span class="val">±400 c (±4 semitones) <span class="tag ok">set</span></span></td>
+<td>How far from the target note the pitch can be</td><td>Can read badly detuned strings; more risk of locking onto a harmonic</td>
+<td>Strings far off can’t be read at all</td><td>Design choice</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="motor"><span class="num">5</span>Motor</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Raise it</th><th>Lower it</th><th>How to set</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>Brake lead</b><span class="val">30 counts <span class="tag est">estimate</span></span></td>
+<td>Brake this many counts before the target</td><td>Moves stop short</td><td>Moves overshoot</td>
+<td>Overshoot test on a real peg; may differ for tightening and loosening</td></tr>
+<tr><td class="pname"><b>Brake time</b><span class="val">100 ms <span class="tag ok">set</span></span></td>
+<td>Motor terminals shorted after a move, then the driver switches off</td><td>Slower rounds</td><td>Motor may still be coasting when released</td><td>Bench</td></tr>
+<tr><td class="pname"><b>Stall time</b><span class="val">100 ms <span class="tag ok">set</span></span></td>
+<td>No progress this long → STALL</td><td>Motor held stalled longer (heat, stress on the peg)</td><td>False stalls on a stiff peg</td><td>Bench; watch for false STALLs on stiff pegs</td></tr>
+<tr><td class="pname"><b>Wrong-way limit</b><span class="val">50 counts <span class="tag ok">set</span></span></td>
+<td>Counts against the command → ENCODER fault</td><td colspan="2">Rarely needs changing</td><td>—</td></tr>
+<tr><td class="pname"><b>Move timeout</b><span class="val">3 s <span class="tag ok">set</span></span></td>
+<td>Backstop for any move</td><td colspan="2">A ¼-turn move takes well under 1 s</td><td>—</td></tr>
+<tr><td class="pname"><b>Check interval</b><span class="val">5 ms <span class="tag ok">set</span></span></td>
+<td>How often the encoder and stop flag are checked during a move</td><td>Coarser stopping point</td><td>More CPU time; no real gain</td><td>—</td></tr>
+<tr><td class="pname"><b>Drive level</b><span class="val">100 % <span class="tag ok">fixed</span></span></td>
+<td>PWM duty</td><td colspan="3">Fixed: the 5 V supply is below the motor’s 6 V rating. Only lower it if the supply rises above 6 V</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="safety-limits"><span class="num">6</span>Safety limits</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Parameter</th><th>Controls</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td class="pname"><b>Too-sharp limit</b><span class="val">+150 c</span></td><td>Reading this sharp → TOO SHARP fault</td><td>Usually means the wrong string is selected</td></tr>
+<tr><td class="pname"><b>Direction check</b><span class="val">20 %</span></td><td>First move must achieve this fraction of the predicted change</td><td>Low because k is uncertain before calibration. Raise it once k is calibrated</td></tr>
+<tr><td class="pname"><b>Turn budget</b><span class="val">9100 counts (2 turns)</span></td><td>Total movement per attempt → TURN LIMIT</td><td>Stops a hunting loop or a broken string from winding forever</td></tr>
+<tr><td class="pname"><b>Watchdog</b><span class="val">1 s</span></td><td>Tuning task unresponsive this long → reset</td><td>The motor loop feeds it every 5 ms</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="fixed-by-the-design"><span class="num">7</span>Fixed by the design</h2>
+<p>These are not tuning knobs. Changing them means changing hardware or reworking other parameters.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Quantity</th><th>Value</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Sample rate</td><td class="val">8000 Hz</td><td>Well above the highest fundamental (330 Hz) and its useful harmonics. The analog filter attenuates everything above ~1.5 kHz</td></tr>
+<tr><td>Analysis window</td><td class="val">2048 samples (256 ms)</td><td>About 21 periods of low E: enough for a stable period measurement</td></tr>
+<tr><td>Analysis interval</td><td class="val">512 samples (64 ms)</td><td>A new reading 15 times a second</td></tr>
+<tr><td>Encoder resolution</td><td class="val">4550 counts/turn</td><td>12 counts per motor turn × 379.17 gearbox</td></tr>
+<tr><td>PWM frequency</td><td class="val">20 kHz</td><td>Above hearing, so the motor doesn’t whine into the pickup</td></tr>
+<tr><td>Note targets</td><td class="val">82.41 … 329.63 Hz</td><td>Standard tuning, A4 = 440 Hz</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================== -->
+<h2 id="suggested-order"><span class="num">8</span>Suggested order</h2>
+<ol>
+  <li><b>Noise floor → signal gate.</b> Record silence and a few plucks, then set the gate.</li>
+  <li><b>Direction and k for each string.</b> Use the Calibrate panel on the guitar.</li>
+  <li><b>Brake lead.</b> Run the overshoot test on two or three pegs.</li>
+  <li><b>Attack skip and settle time.</b> Record full tuning sessions and use the session report’s suggestions.</li>
+  <li><b>In-tune band and damping.</b> Only after the steps above; aim for every string in tune within 2 moves.</li>
+</ol>
+
+</main>
+</div>
+
+<footer class="site-footer"><div class="inner">
+  Tunable parameters · <a href="index.html">Architecture</a> · <a href="code.html">Code walkthrough</a> · <a href="hardware.html">Hardware</a> · <a href="background.html">Background</a>
+</div></footer>
+
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>
