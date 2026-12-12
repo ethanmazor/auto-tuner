@@ -1,7 +1,6 @@
 # ECE 4180 Final Project - Automatic Guitar Tuner
 
-This device allows a user to automatically tune a guitar. To use the tuner you hold it on the tuning peg, choose the string with the nav
-switch, press the nav switch center and pluck. The device measures the pitch from the string's vibration using the piezo disc, and then turns the peg with a
+This device allows a user to automatically tune a guitar. To use the tuner you hold it on the tuning peg of the string you wish to tune, use the nav switch to set the tuner to the current string, press the nav switch center and pluck. The device measures the pitch from the string's vibration, and then turns the peg with a
 motor until the string is in tune.
 
 ## Peripherals
