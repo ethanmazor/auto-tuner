@@ -1,13 +1,8 @@
-# Automatic guitar tuner
+# ECE 4180 Final Project - Automatic Guitar Tuner
 
-An ESP32-S3 device that tunes a guitar string by itself. Hold it on the tuning peg, choose the string with the nav
-switch, press to start and pluck. The device measures the pitch from the string's vibration, turns the peg with a
-gearmotor until the string is within **±5 cents**, shows IN TUNE, and moves on to the next string.
-
-**How it works:** a piezo disc and an op-amp front end feed the ADC. Every 64 ms the firmware measures the pitch with
-the YIN algorithm and converts it to an error in cents. It converts the error into a number of encoder counts, drives
-the motor until the encoder has counted that far, then listens again. It repeats until two readings agree that the
-string is in tune.
+This project allows a user to automatically tune a guitar. To operate the device you hold it on the tuning peg, choose the string with the nav
+switch, press to start and pluck. The device measures the pitch from the string's vibration using the piezo disc, and then turns the peg with a
+motor until the string is in tune.
 
 More detail: the [`docs/`](docs/) folder is a small website on the firmware architecture, tunable parameters, code,
 schematics and background. Open `docs/index.html` in a browser.
