@@ -1,3 +1,7 @@
+// Gearmotor control. Drives the TB6612FNG (direction pins plus 20 kHz LEDC PWM) and counts the
+// quadrature encoder with the PCNT peripheral. motor_move() turns a set number of encoder counts,
+// braking early, and stops on a stall, a wrong-way turn or a timeout.
+
 #include "motor.h"
 
 #include "config.h"

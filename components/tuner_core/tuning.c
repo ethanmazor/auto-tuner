@@ -1,3 +1,6 @@
+// Tuning decisions: the in-tune band, whether two readings agree, how many encoder counts to move
+// for a cents error (0.75 x error / k, clamped), and whether the pitch moved the expected way.
+
 #include "tuning.h"
 
 #include <math.h>

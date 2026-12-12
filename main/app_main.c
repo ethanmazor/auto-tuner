@@ -1,3 +1,6 @@
+// Entry point. Initializes the peripherals (motor driver first, so it is switched off as early as
+// possible), then starts the two FreeRTOS tasks: tuner_task on core 1 and ui_task on core 0.
+
 #include "audio.h"
 #include "buttons.h"
 #include "config.h"

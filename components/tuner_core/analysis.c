@@ -1,3 +1,7 @@
+// One analysis window -> one reading: remove the DC offset, check the RMS gate, run YIN within
+// +/-4 semitones of the target string and convert the result to cents. Shared by the firmware and
+// the host tests, so recordings are analyzed exactly like live audio.
+
 #include "analysis.h"
 
 #include "pitch.h"

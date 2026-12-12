@@ -1,3 +1,6 @@
+// Sliding analysis window: a ring buffer holding the last 2048 samples that becomes ready every
+// 512 new samples, giving a new analysis every 64 ms.
+
 #include "window.h"
 
 #include <string.h>

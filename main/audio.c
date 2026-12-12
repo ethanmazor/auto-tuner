@@ -1,3 +1,6 @@
+// Piezo input. Runs ADC1 in continuous (DMA) mode at 8 kHz, 12 bits, using ESP-IDF's esp_adc
+// continuous-mode driver, and hands raw samples to tuner_task.
+
 #include "audio.h"
 
 #include "analysis.h"

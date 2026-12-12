@@ -1,3 +1,7 @@
+// Tuning task (core 1). Reads audio, analyzes each 2048-sample window with YIN and, when armed,
+// runs the state machine: listen -> decide -> move the motor -> listen again, until the string is
+// in tune or a safety check faults. Feeds the task watchdog while it runs.
+
 #include "tuner_task.h"
 
 #include <math.h>
@@ -18,7 +22,7 @@
 #include "window.h"
 
 // Owns audio and the motor. One loop: read audio → analyze → (when armed) decide and move.
-// States and rules: DESIGN.md §5–6.
+// States and safety rules are described in docs/index.html (sections 9 and 10).
 
 static const char *TAG = "tuner";
 

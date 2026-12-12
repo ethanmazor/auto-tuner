@@ -1,3 +1,6 @@
+// Cents arithmetic: the error between two frequencies, and a frequency shifted by a number of cents.
+// 100 cents = 1 semitone; 1200 cents = 1 octave.
+
 #include "notes.h"
 
 #include <math.h>

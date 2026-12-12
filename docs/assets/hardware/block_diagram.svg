@@ -47,7 +47,7 @@
 <polyline points="677.0,640.0 677.0,540.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
 <text x="667.0" y="595.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="normal" fill="#555">5 V</text>
 <polyline points="713.0,540.0 713.0,640.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>
-<text x="723.0" y="595.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">UART</text>
+<text x="723.0" y="595.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">USB serial</text>
 <polyline points="50.0,720.0 100.0,720.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="112.0" y="724.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">signal</text>
 <polyline points="50.0,746.0 100.0,746.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>

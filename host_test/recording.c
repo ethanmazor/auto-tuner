@@ -1,3 +1,5 @@
+// Loads recorded plucks (raw ADC codes saved as text) for the host tests and the analyze tool.
+
 #include "recording.h"
 
 #include <stdio.h>

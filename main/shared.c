@@ -1,3 +1,6 @@
+// Data the two tasks share: the command queue (ui_task -> tuner_task), the status snapshot
+// (tuner_task -> ui_task, copied under a short critical section) and the stop flag.
+
 #include "shared.h"
 
 #include "freertos/FreeRTOS.h"

@@ -1,3 +1,9 @@
+// YIN pitch detection, implemented from the paper:
+//   A. de Cheveigne and H. Kawahara, "YIN, a fundamental frequency estimator for speech and music,"
+//   J. Acoust. Soc. Am. 111(4), 1917-1930, 2002. https://doi.org/10.1121/1.1458024
+// Steps 1-5 below follow the paper (difference function, cumulative mean normalized difference,
+// absolute threshold, parabolic interpolation). Step 6 is this project's refinement for short periods.
+
 #include "pitch.h"
 
 #include <math.h>

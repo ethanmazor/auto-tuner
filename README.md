@@ -101,6 +101,30 @@ hardware/                 schematics, motor handle (OpenSCAD + STL)
 data/                     recorded plucks and scope captures
 ```
 
+## Citations
+
+**APIs and libraries**
+
+| Used | Where | Source |
+|---|---|---|
+| ESP-IDF v6.1 (Espressif, Apache 2.0): ADC continuous-mode, LEDC (PWM), PCNT (pulse counter), GPIO, SPI master, `esp_lcd` with its ST7789 panel driver, USB Serial/JTAG and task watchdog drivers | `main/` | [docs.espressif.com/projects/esp-idf](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/) |
+| FreeRTOS (bundled with ESP-IDF, MIT): tasks, queues, semaphores | `main/` | [freertos.org](https://www.freertos.org/) |
+| Web Serial API (Chrome / Edge) | `tools/viewer.html` | [MDN: Web Serial API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) |
+| Pillow (Python imaging library) | `tools/make_fonts.py` | [python-pillow.org](https://python-pillow.org/) |
+| DejaVu Sans Bold font (Bitstream Vera / DejaVu license) | glyphs in `main/fonts.c` | [dejavu-fonts.github.io](https://dejavu-fonts.github.io/) |
+| OpenSCAD | `hardware/mechanical/handle/` | [openscad.org](https://openscad.org/) |
+| Mermaid 11 and highlight.js 11.9 (loaded from public CDNs) | `docs/` website | [mermaid.js.org](https://mermaid.js.org/), [highlightjs.org](https://highlightjs.org/) |
+
+**Algorithms, data and models**
+
+- **YIN pitch detection:** A. de Cheveigné and H. Kawahara, "YIN, a fundamental frequency estimator for speech and
+  music," *J. Acoust. Soc. Am.* 111(4), 1917–1930, 2002, [doi:10.1121/1.1458024](https://doi.org/10.1121/1.1458024).
+  Implemented from the paper in `components/tuner_core/pitch.c`.
+- **Pololu CAD models** of the #5200 gearmotor and #1996 shaft hub, from [pololu.com](https://www.pololu.com/),
+  used for fit checks in `hardware/mechanical/handle/preview/`.
+- **Datasheets:** ESP32-S3, TB6612FNG, MCP6004 and ST7789. Links, and further background reading, are on the
+  [docs website's Background page](docs/background.html).
+
 ## AI use
 
 Most of the code and documentation was written with Claude (Anthropic). See [AI_POLICY.md](AI_POLICY.md).

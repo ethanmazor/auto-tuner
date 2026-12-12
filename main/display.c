@@ -1,3 +1,6 @@
+// 1.54" 240x240 ST7789 LCD over SPI, using ESP-IDF's esp_lcd driver. Draws the cents meter, target note
+// and status word, and sends each frame in bands of rows over SPI with DMA.
+
 #include "display.h"
 
 #include <math.h>
@@ -20,7 +23,7 @@
 #define LCD_SPI_HZ      (40 * 1000 * 1000)
 #define LCD_BAND_ROWS   40   // the SPI driver sends the frame in chunks of this many rows
 
-// Layout (pixels). See DESIGN.md §7 Display.
+// Layout (pixels).
 #define METER_Y         42   // track center line
 #define METER_X_ZERO    120  // 0 cents
 #define METER_PX_PER_CENT 2  // ±50 cents → x 20…220

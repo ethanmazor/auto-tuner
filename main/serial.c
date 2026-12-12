@@ -1,3 +1,6 @@
+// USB serial link to the PC through the ESP32-S3's built-in USB Serial/JTAG port, using ESP-IDF's
+// usb_serial_jtag driver: buffered output for logs and the diagnostic stream, single-key input.
+
 #include "serial.h"
 
 #include "driver/usb_serial_jtag.h"

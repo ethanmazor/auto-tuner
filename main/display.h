@@ -2,7 +2,7 @@
 
 #include "shared.h"
 
-// 1.54" 240x240 ST7789 LCD: cents meter, target note, one status word (DESIGN.md §7 Display).
+// 1.54" 240x240 ST7789 LCD: cents meter, target note, one status word.
 
 void display_init(void);
 

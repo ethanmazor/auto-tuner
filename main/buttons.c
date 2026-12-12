@@ -1,3 +1,6 @@
+// 5-way nav switch. Reads the left, right and push inputs (internal pull-ups, active low) and
+// debounces them in software. ui_task polls it every 10 ms.
+
 #include "buttons.h"
 
 #include <stdbool.h>

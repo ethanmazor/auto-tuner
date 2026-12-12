@@ -54,7 +54,7 @@ host tests (<code>host_test/</code>), so recordings are analysed exactly like li
 <p>The motor driver is initialised first so it is switched off as early as possible. The two tasks are pinned to
 separate cores.</p>
 <!-- snippet file="main/app_main.c" start="^void app_main" end="^}" -->
-<figure class="code"><figcaption><b>main/app_main.c</b> · lines 13–26</figcaption><pre><code class="language-c">void app_main(void)
+<figure class="code"><figcaption><b>main/app_main.c</b> · lines 16–29</figcaption><pre><code class="language-c">void app_main(void)
 {
     motor_init();  // first, so the driver is switched off as early as possible
     serial_init();
@@ -84,7 +84,7 @@ separate cores.</p>
 <p>Commands go into a FreeRTOS queue. Arm and Stop also raise a flag immediately, which a running motor move
 checks every 5 ms. The status is copied in and out under a short critical section.</p>
 <!-- snippet file="main/shared.c" start="^void status_publish" end="^}" nth="2" -->
-<figure class="code"><figcaption><b>main/shared.c</b> · lines 28–41</figcaption><pre><code class="language-c">void status_publish(const status_t *s)
+<figure class="code"><figcaption><b>main/shared.c</b> · lines 31–44</figcaption><pre><code class="language-c">void status_publish(const status_t *s)
 {
     taskENTER_CRITICAL(&amp;status_lock);
     status = *s;
@@ -100,7 +100,7 @@ status_t status_read(void)
 }</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="main/shared.c" start="^static volatile bool stop_flag" end="^}" nth="4" -->
-<figure class="code"><figcaption><b>main/shared.c</b> · lines 43–66</figcaption><pre><code class="language-c">static volatile bool stop_flag;
+<figure class="code"><figcaption><b>main/shared.c</b> · lines 46–69</figcaption><pre><code class="language-c">static volatile bool stop_flag;
 
 void command_send(command_t command)
 {
@@ -128,7 +128,7 @@ bool command_receive(command_t *command)
 <p>The interface task polls the nav switch and serial keys every 10 ms and redraws the LCD every 7th poll. The
 redraw only sends pixels when something on screen changed.</p>
 <!-- snippet file="main/ui_task.c" start="^void ui_task" end="^}" -->
-<figure class="code"><figcaption><b>main/ui_task.c</b> · lines 80–99</figcaption><pre><code class="language-c">void ui_task(void *arg)
+<figure class="code"><figcaption><b>main/ui_task.c</b> · lines 83–102</figcaption><pre><code class="language-c">void ui_task(void *arg)
 {
     TickType_t last_wake = xTaskGetTickCount();
     int polls = 0;
@@ -156,7 +156,7 @@ redraw only sends pixels when something on screen changed.</p>
 window, and every 4th block (64 ms) analyse a window. While armed, <code>listen()</code> may lead to
 <code>decide()</code> and a motor move, all inside this one call.</p>
 <!-- snippet file="main/tuner_task.c" start="^void tuner_task" end="^}" -->
-<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 371–426</figcaption><pre><code class="language-c">void tuner_task(void *arg)
+<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 375–430</figcaption><pre><code class="language-c">void tuner_task(void *arg)
 {
     static float analysis_buf[WINDOW_SIZE];
     uint16_t raw[AUDIO_FRAME_SAMPLES];
@@ -219,7 +219,7 @@ window, and every 4th block (64 ms) analyse a window. While armed, <code>listen(
 <p>The ADC runs in continuous mode: the hardware samples at 8 kHz and DMA fills a buffer pool. If the loop
 falls behind, the oldest audio is dropped instead of stalling (<code>flush_pool</code>).</p>
 <!-- snippet file="main/audio.c" start="^void audio_init" end="^}" -->
-<figure class="code"><figcaption><b>main/audio.c</b> · lines 13–39</figcaption><pre><code class="language-c">void audio_init(void)
+<figure class="code"><figcaption><b>main/audio.c</b> · lines 16–42</figcaption><pre><code class="language-c">void audio_init(void)
 {
     adc_unit_t unit;
     ESP_ERROR_CHECK(adc_continuous_io_to_channel(PIN_PIEZO, &amp;unit, &amp;piezo_channel));
@@ -249,7 +249,7 @@ falls behind, the oldest audio is dropped instead of stalling (<code>flush_pool<
 <!-- /snippet -->
 <p>After a move the pool is flushed, so no motor noise reaches the analysis:</p>
 <!-- snippet file="main/audio.c" start="^void audio_flush" end="^}" -->
-<figure class="code"><figcaption><b>main/audio.c</b> · lines 74–80</figcaption><pre><code class="language-c">void audio_flush(void)
+<figure class="code"><figcaption><b>main/audio.c</b> · lines 77–83</figcaption><pre><code class="language-c">void audio_flush(void)
 {
     // The driver can only flush while stopped.
     ESP_ERROR_CHECK(adc_continuous_stop(adc));
@@ -262,7 +262,7 @@ falls behind, the oldest audio is dropped instead of stalling (<code>flush_pool<
 #define WINDOW_HOP  512   // a new analysis every 64 ms (75% overlap)</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/window.c" start="^bool window_ready" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/window.c</b> · lines 25–28</figcaption><pre><code class="language-c">bool window_ready(const window_t *w)
+<figure class="code"><figcaption><b>components/tuner_core/window.c</b> · lines 28–31</figcaption><pre><code class="language-c">bool window_ready(const window_t *w)
 {
     return w-&gt;filled == WINDOW_SIZE &amp;&amp; w-&gt;since_copy &gt;= WINDOW_HOP;
 }</code></pre></figure>
@@ -278,7 +278,7 @@ falls behind, the oldest audio is dropped instead of stalling (<code>flush_pool<
 #define MIN_CONFIDENCE  0.85f   /* est. — readings below this are rejected */</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/analysis.c" start="^reading_t analyze_window_with" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/analysis.c</b> · lines 5–27</figcaption><pre><code class="language-c">reading_t analyze_window_with(float *x, string_id_t target, const analysis_params_t *params)
+<figure class="code"><figcaption><b>components/tuner_core/analysis.c</b> · lines 9–31</figcaption><pre><code class="language-c">reading_t analyze_window_with(float *x, string_id_t target, const analysis_params_t *params)
 {
     reading_t r = {0};
 
@@ -303,11 +303,11 @@ falls behind, the oldest audio is dropped instead of stalling (<code>flush_pool<
 }</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/notes.c" start="^const float NOTE_FREQ" end="^const char .const NOTE_NAME" -->
-<figure class="code"><figcaption><b>components/tuner_core/notes.c</b> · lines 5–6</figcaption><pre><code class="language-c">const float NOTE_FREQ[NUM_STRINGS] = {82.41f, 110.00f, 146.83f, 196.00f, 246.94f, 329.63f};
+<figure class="code"><figcaption><b>components/tuner_core/notes.c</b> · lines 8–9</figcaption><pre><code class="language-c">const float NOTE_FREQ[NUM_STRINGS] = {82.41f, 110.00f, 146.83f, 196.00f, 246.94f, 329.63f};
 const char *const NOTE_NAME[NUM_STRINGS] = {"E2", "A2", "D3", "G3", "B3", "E4"};</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/notes.c" start="^float cents_between" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/notes.c</b> · lines 8–11</figcaption><pre><code class="language-c">float cents_between(float freq, float target)
+<figure class="code"><figcaption><b>components/tuner_core/notes.c</b> · lines 11–14</figcaption><pre><code class="language-c">float cents_between(float freq, float target)
 {
     return 1200.0f * log2f(freq / target);
 }</code></pre></figure>
@@ -318,7 +318,7 @@ const char *const NOTE_NAME[NUM_STRINGS] = {"E2", "A2", "D3", "G3", "B3", "E4"};
 Steps 5–6 refine the period to a fraction of a sample, which is needed for 1-cent accuracy on the high strings,
 where one period is only ~24 samples.</p>
 <!-- snippet file="components/tuner_core/pitch.c" start="^pitch_t pitch_yin" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/pitch.c</b> · lines 44–128</figcaption><pre><code class="language-c">pitch_t pitch_yin(const float *x, int n, float fs, float fmin, float fmax, float threshold)
+<figure class="code"><figcaption><b>components/tuner_core/pitch.c</b> · lines 50–134</figcaption><pre><code class="language-c">pitch_t pitch_yin(const float *x, int n, float fs, float fmin, float fmax, float threshold)
 {
     pitch_t result = {0};
 
@@ -410,7 +410,7 @@ where one period is only ~24 samples.</p>
 <p>Runs once per reading while armed. It tracks the start of each pluck, skips the attack and the settle time
 after a move, and calls <code>decide()</code> once two readings agree.</p>
 <!-- snippet file="main/tuner_task.c" start="^static void listen" end="^}" -->
-<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 243–275</figcaption><pre><code class="language-c">static void listen(const reading_t *r)
+<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 247–279</figcaption><pre><code class="language-c">static void listen(const reading_t *r)
 {
     uint32_t now = now_ms();
 
@@ -462,7 +462,7 @@ after a move, and calls <code>decide()</code> once two readings agree.</p>
 #define ATTEMPT_MAX_COUNTS 9100    // 2 output turns per attempt, then stop</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/tuning.c" start="^int tuning_move" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/tuning.c</b> · lines 15–41</figcaption><pre><code class="language-c">int tuning_move(float cents, float k)
+<figure class="code"><figcaption><b>components/tuner_core/tuning.c</b> · lines 18–44</figcaption><pre><code class="language-c">int tuning_move(float cents, float k)
 {
     if (tuning_in_tune(cents)) {
         return 0;
@@ -493,7 +493,7 @@ after a move, and calls <code>decide()</code> once two readings agree.</p>
 <!-- snippet file="main/config.h" start="^// -+ tuning \(per string\)" end="^static const float K_CENTS_PER_COUNT" -->
 <figure class="code"><figcaption><b>main/config.h</b> · lines 56–63</figcaption><pre><code class="language-c">// ---------------------------------------------------------------- tuning (per string)
 // +1 if positive motor counts tighten the string. 3+3 headstock: bass and treble side are mirrored.
-static const int TIGHTEN_SIGN[NUM_STRINGS] = {+1, +1, +1, -1, -1, -1};  /* est. — confirm on guitar */
+static const int TIGHTEN_SIGN[NUM_STRINGS] = {+1, +1, +1, +1, +1, +1};  /* est. — confirm on guitar */
 
 // Cents per encoder count, per string. Measure each with the viewer's Calibrate panel.
 // 0.1 is deliberately on the high side (string physics suggests ~0.05 high E … ~0.1 low E), so before
@@ -505,7 +505,7 @@ static const float K_CENTS_PER_COUNT[NUM_STRINGS] = {0.1f, 0.1f, 0.1f, 0.1f, 0.1
 <p>Checks the previous move (measured k, direction check), the fault limits and the in-tune band, then sizes
 and runs the next move.</p>
 <!-- snippet file="main/tuner_task.c" start="^static void decide" end="^}" -->
-<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 178–240</figcaption><pre><code class="language-c">static void decide(float a, float b)
+<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 182–244</figcaption><pre><code class="language-c">static void decide(float a, float b)
 {
     string_id_t s = status.target;
     float k = K_CENTS_PER_COUNT[s];
@@ -570,7 +570,7 @@ and runs the next move.</p>
 }</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="components/tuner_core/tuning.c" start="^bool tuning_direction_ok" end="^}" -->
-<figure class="code"><figcaption><b>components/tuner_core/tuning.c</b> · lines 43–52</figcaption><pre><code class="language-c">bool tuning_direction_ok(float cents_before, float cents_after, int counts, float k)
+<figure class="code"><figcaption><b>components/tuner_core/tuning.c</b> · lines 46–55</figcaption><pre><code class="language-c">bool tuning_direction_ok(float cents_before, float cents_after, int counts, float k)
 {
     if (counts == 0) {
         return true;
@@ -587,7 +587,7 @@ and runs the next move.</p>
 <p><code>move()</code> wraps every motor move: it shows MOVE, runs the move, reports it to the viewer, discards
 the audio and turns the result into a state.</p>
 <!-- snippet file="main/tuner_task.c" start="^static bool move" end="^}" -->
-<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 116–142</figcaption><pre><code class="language-c">static bool move(int counts, int *moved)
+<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 120–146</figcaption><pre><code class="language-c">static bool move(int counts, int *moved)
 {
     tuner_state_t before = status.state;
     status.state = STATE_MOVE;
@@ -618,7 +618,7 @@ the audio and turns the result into a state.</p>
 <p>The closed loop. It counts encoder edges and brakes <code>BRAKE_LEAD_COUNTS</code> early. Stall is detected
 by lack of <i>progress</i>, so an encoder count flickering ±1 cannot keep a stalled motor powered.</p>
 <!-- snippet file="main/motor.c" start="^move_result_t motor_move" end="^}" -->
-<figure class="code"><figcaption><b>main/motor.c</b> · lines 108–156</figcaption><pre><code class="language-c">move_result_t motor_move(int counts)
+<figure class="code"><figcaption><b>main/motor.c</b> · lines 112–160</figcaption><pre><code class="language-c">move_result_t motor_move(int counts)
 {
     move_result_t result = {.status = MOVE_DONE};
     if (counts == 0) {
@@ -669,7 +669,7 @@ by lack of <i>progress</i>, so an encoder count flickering ±1 cannot keep a sta
 }</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="main/config.h" start="^// -+ motor" end="^#define TEST_MAX_MS" -->
-<figure class="code"><figcaption><b>main/config.h</b> · lines 39–54</figcaption><pre><code class="language-c">// ---------------------------------------------------------------- motor (DESIGN.md §6)
+<figure class="code"><figcaption><b>main/config.h</b> · lines 39–54</figcaption><pre><code class="language-c">// ---------------------------------------------------------------- motor
 #define MOTOR_PWM_HZ        20000  // above hearing
 #define MOTOR_SUPPLY_V      5.0f   // VM supply: 5 V USB power bank (bench: 6.0 V supply)
 #define MOTOR_RATED_V       6.0f   // Pololu HPCB 6 V
@@ -691,7 +691,7 @@ _Static_assert(MOTOR_DUTY * MOTOR_SUPPLY_V &lt;= MOTOR_RATED_V, "motor would run
 <p>The pulse counter (PCNT) counts both edges of both encoder channels in hardware. The level of the other channel
 sets whether each edge counts up or down.</p>
 <!-- snippet file="main/motor.c" start="^static void init_encoder" end="^}" -->
-<figure class="code"><figcaption><b>main/motor.c</b> · lines 42–68</figcaption><pre><code class="language-c">static void init_encoder(void)
+<figure class="code"><figcaption><b>main/motor.c</b> · lines 46–72</figcaption><pre><code class="language-c">static void init_encoder(void)
 {
     pcnt_unit_config_t unit_cfg = {.low_limit = -ENCODER_LIMIT, .high_limit = ENCODER_LIMIT};
     ESP_ERROR_CHECK(pcnt_new_unit(&amp;unit_cfg, &amp;encoder));
@@ -726,13 +726,13 @@ sets whether each edge counts up or down.</p>
 <figure class="code"><figcaption><b>main/shared.h</b> · lines 11–17</figcaption><pre><code class="language-c">typedef enum {
     STATE_IDLE,     // motor off, waiting for arm
     STATE_LISTEN,   // armed, collecting readings
-    STATE_MOVE,     // motor moving (from M3)
-    STATE_IN_TUNE,  // from M4
-    STATE_FAULT,    // from M3/M4
+    STATE_MOVE,     // motor moving
+    STATE_IN_TUNE,  // string within the in-tune band
+    STATE_FAULT,    // a safety check stopped the attempt
 } tuner_state_t;</code></pre></figure>
 <!-- /snippet -->
 <!-- snippet file="main/tuner_task.c" start="^static void handle_commands" end="^}" -->
-<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 287–334</figcaption><pre><code class="language-c">static void handle_commands(void)
+<figure class="code"><figcaption><b>main/tuner_task.c</b> · lines 291–338</figcaption><pre><code class="language-c">static void handle_commands(void)
 {
     command_t c;
     while (command_receive(&amp;c)) {

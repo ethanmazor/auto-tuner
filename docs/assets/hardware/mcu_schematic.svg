@@ -170,7 +170,7 @@
 <text x="842.5" y="327.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">NAV_RIGHT</text>
 <polygon points="785.0,353.0 794.0,343.0 882.0,343.0 882.0,363.0 794.0,363.0" fill="#fff" stroke="#111" stroke-width="1.4"/>
 <text x="838.0" y="357.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">NAV_PUSH</text>
-<text x="795.0" y="387.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">PC  (5 V, UART)</text>
+<text x="795.0" y="387.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">PC  (5 V, USB serial)</text>
 <rect x="590" y="480" width="140" height="196" fill="#fff" stroke="#111" stroke-width="1.8"/>
 <text x="590.0" y="471.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">M1</text>
 <text x="660.0" y="696.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#111">Gearmotor + encoder</text>

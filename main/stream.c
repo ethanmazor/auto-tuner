@@ -1,3 +1,6 @@
+// Diagnostic stream for tools/viewer.html. Sends text records over USB serial: a config line, raw
+// sample blocks, readings, status and motor results. Stops itself if the PC stops reading.
+
 #include "stream.h"
 
 #include <stdarg.h>

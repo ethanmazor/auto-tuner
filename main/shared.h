@@ -4,16 +4,16 @@
 
 #include "notes.h"
 
-// What the two tasks exchange (DESIGN.md §7):
+// What the two tasks exchange:
 //   ui_task → tuner_task: commands, through a queue.
 //   tuner_task → ui_task: a status snapshot, copied under a short critical section.
 
 typedef enum {
     STATE_IDLE,     // motor off, waiting for arm
     STATE_LISTEN,   // armed, collecting readings
-    STATE_MOVE,     // motor moving (from M3)
-    STATE_IN_TUNE,  // from M4
-    STATE_FAULT,    // from M3/M4
+    STATE_MOVE,     // motor moving
+    STATE_IN_TUNE,  // string within the in-tune band
+    STATE_FAULT,    // a safety check stopped the attempt
 } tuner_state_t;
 
 typedef enum {

@@ -1,3 +1,6 @@
+// UI task (core 0). Turns nav-switch presses and serial keys into commands for tuner_task, and
+// redraws the LCD from tuner_task's latest status snapshot.
+
 #include "ui_task.h"
 
 #include <ctype.h>
@@ -38,7 +41,7 @@ static void finish_number_command(char command, const char *number)
     }
 }
 
-// Serial keys (DESIGN.md §7): 1–6 select string, < / > (or m) previous / next string, a arm/cancel, s stop, j / k jog −/+,
+// Serial keys: 1–6 select string, < / > (or m) previous / next string, a arm/cancel, s stop, j / k jog −/+,
 // J<counts>⏎ jog, T<ms>⏎ test drive, r start / x stop the diagnostic stream, d pause/resume display.
 static void handle_keys(void)
 {

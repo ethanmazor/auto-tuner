@@ -1,7 +1,7 @@
 #pragma once
 
 // Gearmotor on a TB6612FNG (A and B channels in parallel) with a quadrature encoder on PCNT.
-// 4550 encoder counts per output revolution. DESIGN.md §6.
+// 4550 encoder counts per output revolution.
 
 typedef enum {
     MOVE_DONE,        // reached the target count (then braked; overshoot shows in `moved`)

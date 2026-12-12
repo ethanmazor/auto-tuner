@@ -6,7 +6,7 @@
 
 #include "notes.h"
 
-// ---------------------------------------------------------------- pins (DESIGN.md §3)
+// ---------------------------------------------------------------- pins
 #define PIN_PIEZO        4   // ADC1_CH3
 
 // Swapped in firmware (yellow A wire is on GPIO5, white B on GPIO6) so that positive motor
@@ -36,7 +36,7 @@
 #define CLIP_LOW            50   // raw codes outside 50…4045 count as clipping
 #define CLIP_HIGH           4045
 
-// ---------------------------------------------------------------- motor (DESIGN.md §6)
+// ---------------------------------------------------------------- motor
 #define MOTOR_PWM_HZ        20000  // above hearing
 #define MOTOR_SUPPLY_V      5.0f   // VM supply: 5 V USB power bank (bench: 6.0 V supply)
 #define MOTOR_RATED_V       6.0f   // Pololu HPCB 6 V
@@ -62,7 +62,7 @@ static const int TIGHTEN_SIGN[NUM_STRINGS] = {+1, +1, +1, +1, +1, +1};  /* est. 
 // calibration the first moves come out too small rather than too big.
 static const float K_CENTS_PER_COUNT[NUM_STRINGS] = {0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f};  /* est. */
 
-// ---------------------------------------------------------------- tuning loop timing (DESIGN.md §5)
+// ---------------------------------------------------------------- tuning loop timing
 #define ONSET_SKIP_MS       600    // ignore readings this long after a pluck starts (attack pitch glide)
 #define SETTLE_MS           300    /* est. — ignore audio this long after a move (motor vibration) */
 #define IDLE_TIMEOUT_MS     20000  // armed with no signal this long → IDLE
