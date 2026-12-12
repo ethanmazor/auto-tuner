@@ -5,7 +5,8 @@ switch, press to start and pluck. The device measures the pitch from the string'
 motor until the string is in tune.
 
 More detail: the [`docs/`](docs/) folder is a small website on the firmware architecture, tunable parameters, code,
-schematics and background. Open `docs/index.html` in a browser.
+schematics and background. It is published with GitHub Pages (link under the repository's **About** section), or
+open `docs/index.html` in a browser.
 
 ## Peripherals
 
@@ -42,21 +43,17 @@ schematics and background. Open `docs/index.html` in a browser.
 
 Click a drawing to open it full size. Source files: [`hardware/electrical/`](hardware/electrical/).
 
-**System block diagram.** How every peripheral connects to the ESP32-S3.
+**System block diagram**
 
 ![System block diagram](hardware/electrical/block_diagram.svg)
 
-**Analog front end.** Piezo → bias, gain and filter → ADC.
+**Analog front end**
 
 ![Analog front end schematic](hardware/electrical/afe_schematic.svg)
 
-**MCU and digital I/O.** Motor driver, gearmotor and encoder, LCD, nav switch and power. Connections are shown by
-net name: wires with the same label are connected.
+**MCU and digital I/O**
 
 ![MCU and digital I/O schematic](hardware/electrical/mcu_schematic.svg)
-
-All grounds are connected. The power bank's negative goes directly to the driver's GND, and one wire joins the
-driver's GND to the DevKit's GND. This keeps the motor current out of the front end's ground.
 
 ## Issues
 
@@ -90,6 +87,10 @@ This tuner differs in three ways:
 - **Fully battery powered:** run the ESP32-S3 from the power bank too, keeping the serial link through a data-only
   USB connection.
 - **I²C battery monitoring:** an INA219 sensor for a battery gauge and a low-battery cutoff.
+- **Alternate tunings:** drop D, DADGAD, open G, half-step down and other tunings besides standard EADGBE, chosen
+  on the device.
+- **Machine learning:** ML-based pitch detection, and a motor controller that learns from each tuning attempt how
+  far to drive the motor for a given pitch error, instead of relying on hand-calibrated values for each string.
 
 ## Repository layout
 
@@ -103,32 +104,6 @@ docs/                     documentation website
 hardware/                 schematics, motor handle (OpenSCAD + STL)
 data/                     recorded plucks and scope captures
 ```
-
-## Build and flash
-
-Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) v6.1.
-
-```
-idf.py set-target esp32s3
-idf.py build flash monitor
-```
-
-Flash over the DevKit's native **USB** port; the firmware's serial console and the viewer use that port.
-
-## Host tests
-
-The pitch detection and tuning logic run on a PC with gcc and CMake:
-
-```
-cmake -S host_test -B host_test/build
-cmake --build host_test/build
-host_test/build/tests
-```
-
-## Viewer
-
-Open `tools/viewer.html` in Chrome or Edge, click **Connect**, and pick the DevKit's USB port. It shows the live
-waveform, spectrum and pitch readings, and can jog the motor, calibrate each string and record tuning sessions.
 
 ## AI use
 
