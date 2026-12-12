@@ -52,8 +52,6 @@ Click a drawing to open it full size. Source files: [`hardware/electrical/`](har
 
 ## Issues
 
-Problems found while building it, and how each was fixed:
-
 - **The motor wouldn't turn.** The motor power supply rail dropped to about 1.5 V whenever the motor
   was driven causing it to not turn. The cause was a 100 Ω resistor that had been placed in series with the dc power supply which caused a large DC voltage drop (V=IR) on the power rail due to the high current being pulled by the motor.
 - **The motor body turned instead of the peg.** Holding the motor by its coupler gave the gearbox nothing to push

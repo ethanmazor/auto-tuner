@@ -21,6 +21,7 @@ request, and then revised over many rounds of the author's feedback and bench te
 | PC tools | `tools/viewer.html`, `tools/session_report.py`, `tools/scope_to_recording.py`, `tools/make_fonts.py`, `tools/build_docs.py` |
 | Generated data | `main/fonts.c` (produced by `tools/make_fonts.py` from DejaVu Sans Bold) |
 | Documentation website | `docs/` (text, diagrams, interactive calculator, styles) |
+| Project report | `README.md`: drafted by the AI from the author's requests and the project proposal (peripherals, issues, comparison, future work, citations), then edited by the author |
 | Electrical drawings | `hardware/electrical/*.svg` (block diagram, analog front-end and MCU schematics, drawn by an AI-written script from the author's circuit) |
 | Mechanical design | `hardware/mechanical/handle/*.scad` and the STL and PNG files rendered from them, including `preview/motor_handle_half.stl` |
 

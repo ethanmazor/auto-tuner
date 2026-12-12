@@ -5,20 +5,15 @@
 </defs>
 <rect width="1189" height="841" fill="#fff"/>
 <rect x="590" y="140" width="210" height="400" rx="4" fill="#fff" stroke="#111" stroke-width="2.2"/>
-<text x="695.0" y="334.0" font-family="Helvetica, Arial, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">ESP32-S3</text>
-<text x="695.0" y="356.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#555">DevKitC-1</text>
+<text x="695.0" y="346.8" font-family="Helvetica, Arial, sans-serif" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">ESP32-S3</text>
 <rect x="50" y="165" width="130" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="115.0" y="192.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">PIEZO</text>
-<text x="115.0" y="211.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">27 mm disc</text>
+<text x="115.0" y="200.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">PIEZO</text>
 <rect x="250" y="165" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="350.0" y="192.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">ANALOG FRONT END</text>
-<text x="350.0" y="211.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">MCP6004</text>
+<text x="350.0" y="200.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">ANALOG FRONT END</text>
 <rect x="250" y="300" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="350.0" y="327.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">NAV SWITCH</text>
-<text x="350.0" y="346.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">5-way</text>
+<text x="350.0" y="335.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">NAV SWITCH</text>
 <rect x="250" y="435" width="200" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="350.0" y="462.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">LCD</text>
-<text x="350.0" y="481.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">ST7789 · 240×240</text>
+<text x="350.0" y="470.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">LCD</text>
 <polyline points="180.0,195.0 250.0,195.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <polyline points="450.0,195.0 590.0,195.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="520.0" y="186.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Analog</text>
@@ -27,14 +22,11 @@
 <polyline points="590.0,465.0 450.0,465.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="520.0" y="456.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">SPI</text>
 <rect x="950" y="120" width="190" height="60" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="1045.0" y="147.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">POWER BANK</text>
-<text x="1045.0" y="166.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">5 V</text>
+<text x="1045.0" y="155.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">POWER BANK</text>
 <rect x="950" y="250" width="190" height="70" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="1045.0" y="282.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">MOTOR DRIVER</text>
-<text x="1045.0" y="301.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">TB6612FNG</text>
+<text x="1045.0" y="290.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">MOTOR DRIVER</text>
 <rect x="950" y="400" width="190" height="80" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
-<text x="1045.0" y="437.0" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">GEARMOTOR</text>
-<text x="1045.0" y="456.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">380:1 · 12 CPR encoder</text>
+<text x="1045.0" y="445.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">GEARMOTOR</text>
 <polyline points="1045.0,180.0 1045.0,250.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
 <text x="1055.0" y="220.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#555">5 V</text>
 <polyline points="1045.0,320.0 1045.0,400.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
