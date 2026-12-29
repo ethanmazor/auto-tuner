@@ -1,86 +1,151 @@
-# ECE 4180 Final Project - Automatic Guitar Tuner
+# Automatic Guitar Tuner
 
-This device allows a user to automatically tune a guitar. To use the tuner you hold it on the tuning peg of the string you wish to tune, use the nav switch to set the tuner to the current string, press the nav switch center and pluck. The device measures the pitch from the string's vibration, and then turns the peg with a
-motor until the string is in tune.
+A motorized guitar tuner built on the ESP32-S3. Hold it on a tuning peg, select the string and pluck. The tuner
+measures the pitch through a piezo pickup, then turns the peg with a gearmotor until the string is within
+±5 cents of the target note.
 
-## Peripherals
+<img src="hardware/mechanical/handle/preview/assembly_assembled.png" alt="CAD render of the motor handle and peg coupler" width="260">
 
-### Components
+**Status:** breadboard prototype. The motor settings for each string are still estimates, so
+[calibrate](#calibration) them for your guitar before use.
+
+## Features
+
+- **Closed-loop tuning:** the tuner measures the pitch again after each move and corrects the remaining error.
+- **Piezo pickup:** the tuner senses vibration through the headstock and does not use a microphone.
+- **Safety stops:** the motor stops on a stall, a timeout, an encoder fault, a pitch change in the wrong direction or
+  a total of two peg turns. The tuner also stops if a reading is more than 150 cents sharp.
+- **PC viewer:** a browser page shows the live signal, spectrum and pitch readings. It also controls the motor,
+  calibrates each string and records data.
+
+## How it works
+
+1. The piezo disc picks up the string vibration. An op-amp circuit amplifies and filters the signal.
+2. The ESP32-S3 samples the signal at 8 kHz. The YIN algorithm finds the pitch every 64 ms.
+3. When two readings in a row agree, the firmware converts the pitch error into a number of encoder counts.
+4. The motor turns the peg by that amount. The tuner then listens again.
+5. The cycle repeats until the string is in tune.
+
+A sharp string is first loosened to below the note, so the last move always tightens the string. This removes gear
+backlash.
+
+The documentation in `docs/` explains the design in detail. Open `docs/index.html` in a browser to read it.
+
+## Hardware
 
 | Component | Purpose |
 |---|---|
-| ESP32-S3-DevKitC-1 | Runs the pitch detection, motor control, display and controls, and the USB serial link to the PC |
-| Piezo disc (27 mm) | Picks up the string's vibration through the headstock |
-| MCP6004 op-amp front end | Centres the piezo signal on 1.65 V (half the ADC range), amplifies the signal and filters it to 34 Hz–1.56 kHz before the ADC |
-| Pololu #5200 gearmotor, 380:1, with 12 CPR encoder | Turns the tuning peg. |
-| TB6612FNG motor driver | H-bridge between the ESP32-S3 and the motor: direction, speed (PWM) and standby. |
-| 1.54″ 240×240 LCD (ST7789) | Shows the target note, a color cents meter and the tuner state |
-| 5-way nav switch | Left / right select the string; push starts tuning |
-| 3D-printed handle, peg coupler, motor hub | Hold the motor in place so its body can't turn while tuning and connected the motor shaft to fit the tuning peg |
-| PC with the viewer (`tools/viewer.html`) | Diagnostics and calibration: live signal, readings, motor control, recording |
+| ESP32-S3-DevKitC-1 | Pitch detection, motor control, display, controls and USB serial link |
+| Piezo disc (27 mm) | Picks up the string vibration through the headstock |
+| MCP6004 op-amp front end | Centers the signal on 1.65 V, amplifies it and filters it to 34 Hz–1.56 kHz |
+| Pololu #5200 gearmotor (380:1) with 12 CPR encoder | Turns the tuning peg and measures the rotation |
+| TB6612FNG motor driver | Controls motor direction, speed and standby |
+| 1.54″ 240×240 LCD (ST7789) | Shows the target note, a cents meter and the tuner state |
+| 5-way nav switch | Selects the string and starts tuning |
+| 5 V USB power bank | Powers the motor. The DevKit has a separate USB supply |
+| 3D-printed handle, peg coupler and motor hub | Hold the motor body and connect its shaft to the peg |
 
-### ESP32-S3 features used
-
-| Feature | Used for |
-|---|---|
-| **Analog input**: ADC1 in continuous (DMA) mode | Samples the front end's output at 8 kHz, 12 bits, for pitch detection |
-| **PWM output**: LEDC | 20 kHz PWM to the motor driver's speed input (always 100 %; the 5 V supply is below the motor's 6 V rating) |
-| **Digital input**: GPIO | Nav switch (internal pull-ups, active low, debounced in software) |
-| **Digital input**: pulse counter (PCNT) | Counts the encoder's two quadrature signals in hardware: position, direction and stall detection |
-| **Digital output**: GPIO | Motor direction (IN1 / IN2) and standby, LCD data/command and reset |
-| **SPI** | Sends frames to the LCD at 40 MHz using DMA |
-| **Serial communication**: USB serial | Streams raw samples, pitch readings and motor results to the viewer and takes its commands (select string, start, jog, calibrate) |
-| **Threaded program**: two FreeRTOS tasks | Core 1: audio, pitch detection and motor control. Core 0: display, nav switch and serial commands. They communicate through a queue and a shared status snapshot |
-| **Watchdog timer**: task watchdog | Resets the chip if the tuning task stops responding for 1 s. A pull-down on the driver's standby pin keeps the motor off during the reset |
-
-## Circuit diagram
-
-**System block diagram**
+### Block diagram
 
 ![System block diagram](hardware/electrical/block_diagram.svg)
 
-**Analog front end**
+### Analog front end
 
 ![Analog front end schematic](hardware/electrical/afe_schematic.svg)
 
-**MCU and digital I/O**
+### MCU and digital I/O
 
 ![MCU and digital I/O schematic](hardware/electrical/mcu_schematic.svg)
 
-## Issues
+## Firmware
 
-- **The motor wouldn't turn.** The motor power supply rail dropped to about 1.5 V whenever the motor
-  was driven causing it to not turn. The cause was a 100 Ω resistor that had been placed in series with the dc power supply which caused a large DC voltage drop (V=IR) on the power rail due to the high current being pulled by the motor.
-- **The motor body turned instead of the peg.** Holding the motor by its coupler gave the gearbox nothing to push
-  against. Fixed with a 3D-printed handle that locks the motor body in a rectangular channel.
-- **Periodic noise above the signal gate after adding the LCD.** The 1.65 V bias was created using just a 10 kΩ / 10 kΩ voltage divider
-  with no decoupling capacitor, so noise on the 3.3 V supply coupled into the op-amp output. This was fixed by using a
-  100 kΩ / 100 kΩ with a 1 µF capacitor.
-- **Pitch glide on hard plucks.** A hard pluck starts noticeably sharp and settles over about half a second. The
-  firmware ignores the first 600 ms of each pluck.
-  
+The firmware uses ESP-IDF and runs two FreeRTOS tasks:
+
+- **Core 1:** audio, pitch detection and motor control.
+- **Core 0:** display, nav switch and serial commands.
+
+| ESP32-S3 peripheral | Use |
+|---|---|
+| ADC1 (continuous, DMA) | Samples the front end at 8 kHz, 12 bits |
+| LEDC (PWM) | 20 kHz speed signal to the motor driver |
+| PCNT (pulse counter) | Counts the encoder signals for position, direction and stall detection |
+| GPIO | Nav switch, motor direction and standby, LCD control |
+| SPI (DMA) | Sends frames to the LCD at 40 MHz |
+| USB Serial/JTAG | Streams data to the PC viewer and receives commands |
+| Task watchdog | Resets the chip if the tuning task stops for 1 s. A pull-down keeps the motor off during the reset |
+
+## Getting started
+
+### Build and flash
+
+Install [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/), or open the
+repository in the included dev container. Connect the native USB port of the DevKit, then run:
+
+```sh
+idf.py build
+idf.py -p PORT flash monitor
+```
+
+Replace `PORT` with the serial port of the board, for example `COM5` or `/dev/ttyACM0`.
+
+### Calibration
+
+Each string needs two values: the pitch change per encoder count and the motor direction that tightens it.
+
+1. Close the serial monitor. Open `tools/viewer.html` in Chrome or Edge and click **Connect**.
+2. Select a string, tune it roughly by hand and put the tuner on its peg.
+3. Click **Calibrate** and follow the instructions. Do this for each string.
+4. Click **Copy for config.h**, paste the two lines into `main/config.h` and flash the firmware again.
+
+### Tune a string
+
+1. Put the tuner on the tuning peg.
+2. Push the nav switch left or right to select the string.
+3. Push the center of the switch, then pluck the string.
+4. Pluck again when the sound fades, until the display shows **IN TUNE**. The tuner then selects the next string.
+
+Push the center of the switch during tuning to stop the motor.
+
+### Run the tests
+
+The pitch detection and move calculation also build on a PC:
+
+```sh
+cd host_test
+cmake -B build
+cmake --build build
+./build/tests
+```
+
+## Design notes
+
+- **Motor supply:** do not put a resistor in series with the motor supply. A 100 Ω series resistor dropped the rail to
+  about 1.5 V under load, and the motor did not turn.
+- **Motor mounting:** the motor body must be held, or it turns instead of the peg. The handle locks it in a rectangular
+  channel.
+- **Bias filtering:** the 1.65 V bias uses a 100 kΩ / 100 kΩ divider with a 1 µF capacitor. Without the capacitor,
+  noise from the 3.3 V supply enters the signal.
+- **Pitch glide:** a hard pluck starts sharp and settles in about half a second. The firmware ignores the first 600 ms
+  of each pluck.
+
 ## Comparison with similar products
 
-There are few automatic guitar tuners on the market, and they are generally expensive. The best known is the
-**Roadie 3**, a handheld robotic tuner. Some guitars instead ship with **robotic tuning machines built into the
-headstock**, such as Tronical's systems used on some Gibson models.
+The best-known alternative is the **Roadie 3**, a handheld robotic tuner. Some guitars have robotic tuning machines
+built into the headstock, such as the Tronical systems on some Gibson models. This project differs in three ways:
 
-This tuner differs in three ways:
-- **Cost:** it is built from low-cost lab-kit parts.
-- **Sensing:** it reads the string through a piezo disc and its own analog front end rather than a microphone.
-- **Openness:** it streams the raw signal, spectrum, pitch readings and motor data to a PC. Every stage can be
-  inspected, each string can be calibrated from measured data, and the tuning parameters are documented and tunable.
+- **Cost:** it uses low-cost, off-the-shelf parts.
+- **Sensing:** it uses a piezo disc and a custom analog front end.
+- **Openness:** it streams the raw signal, pitch readings and motor data to a PC, and all tuning parameters are
+  documented and adjustable.
 
-## Future work
+## Roadmap
 
-- **Automatic string detection:** the tuner works out which string was plucked, so it doesn't have to be selected.
-- **Fully battery powered:** run the ESP32-S3 from the power bank too, keeping the serial link through a data-only
-  USB connection.
-- **I²C battery monitoring:** an INA219 sensor for a battery gauge and a low-battery cutoff.
-- **Alternate tunings:** drop D, DADGAD, open G, half-step down and other tunings besides standard EADGBE, chosen
-  on the device.
-- **Machine learning:** ML-based pitch detection, and a motor controller that learns from each tuning attempt how
-  far to drive the motor for a given pitch error, instead of relying on hand-calibrated values for each string.
+- **Automatic string detection:** identify the plucked string without manual selection.
+- **Full battery power:** run the ESP32-S3 and the motor from one battery.
+- **Battery monitoring:** add a battery gauge and a low-battery cutoff.
+- **Alternate tunings:** add drop D, DADGAD, open G, half-step down and others.
+- **Adaptive motor control:** learn the pitch change per turn from each tuning attempt.
+- **Machine learning:** evaluate ML-based pitch detection.
 
 ## Repository layout
 
@@ -95,7 +160,7 @@ hardware/                 schematics, motor handle (OpenSCAD + STL)
 data/                     recorded plucks and scope captures
 ```
 
-## Citations
+## References
 
 **APIs and libraries**
 
