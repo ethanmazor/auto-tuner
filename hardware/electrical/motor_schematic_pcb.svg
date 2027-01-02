@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 1189 841">
+<rect width="1189" height="841" fill="#fff"/>
+<rect x="360" y="150" width="210" height="358" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="360" y="141" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">U3</text>
+<text x="465.0" y="528" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#111">DRV8833PWR</text>
+<polyline points="360,184 335,184" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="188" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">VM</text>
+<text x="355" y="180" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">12</text>
+<polyline points="360,216 335,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="220" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">VCP</text>
+<text x="355" y="212" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">11</text>
+<polyline points="360,248 335,248" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="252" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">VINT</text>
+<text x="355" y="244" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">14</text>
+<polyline points="360,280 335,280" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="284" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">AIN1</text>
+<text x="355" y="276" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">16</text>
+<polyline points="360,312 335,312" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="316" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">BIN1</text>
+<text x="355" y="308" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">9</text>
+<polyline points="360,344 335,344" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="348" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">AIN2</text>
+<text x="355" y="340" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">15</text>
+<polyline points="360,376 335,376" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="380" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">BIN2</text>
+<text x="355" y="372" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">10</text>
+<polyline points="360,408 335,408" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="412" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">nSLEEP</text>
+<text x="355" y="404" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">1</text>
+<polyline points="360,440 335,440" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">nFAULT</text>
+<text x="355" y="436" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">8</text>
+<polyline points="360,472 335,472" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="367" y="476" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">GND</text>
+<text x="355" y="468" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">13</text>
+<polyline points="570,184 595,184" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="188" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">AOUT1</text>
+<text x="575" y="180" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">2</text>
+<polyline points="570,216 595,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="220" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">BOUT1</text>
+<text x="575" y="212" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">7</text>
+<polyline points="570,280 595,280" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="284" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">AOUT2</text>
+<text x="575" y="276" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">4</text>
+<polyline points="570,312 595,312" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="316" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">BOUT2</text>
+<text x="575" y="308" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">5</text>
+<polyline points="570,376 595,376" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="380" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">AISEN</text>
+<text x="575" y="372" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">3</text>
+<polyline points="570,408 595,408" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="563" y="412" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#111">BISEN</text>
+<text x="575" y="404" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" font-weight="normal" fill="#555">6</text>
+<polyline points="335,184 175,184" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="175,184 175,170" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="163,170 187,170" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="175" y="163" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">VBAT</text>
+<circle cx="175" cy="184" r="3.2" fill="#111"/>
+<polyline points="175,184 175,216 205,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="265,216 335,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="205,216 231,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="231,205 231,227" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="239,205 239,227" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="239,216 265,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="246" y="204" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">C9</text>
+<text x="246" y="238" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">10 nF</text>
+<polyline points="335,248 110,248" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="110,248 110,274" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="95,274 125,274" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="95,282 125,282" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="110,282 110,308" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="88" y="276" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="end" font-weight="bold" fill="#111">C10</text>
+<text x="88" y="292" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="normal" fill="#111">2.2 µF</text>
+<polyline points="110,308 110,320" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="97,320 123,320" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="102,325 118,325" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="107,330 113,330" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="335,280 335,312" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="335" cy="296.0" r="3.2" fill="#111"/>
+<polyline points="335,296.0 323,296.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="323.0,296.0 314.0,286.0 243.6,286.0 243.6,306.0 314.0,306.0" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="279.3" y="300.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_IN1</text>
+<polyline points="335,344 335,376" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="335" cy="360.0" r="3.2" fill="#111"/>
+<polyline points="335,360.0 323,360.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="323.0,360.0 314.0,350.0 243.6,350.0 243.6,370.0 314.0,370.0" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="279.3" y="364.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_IN2</text>
+<polyline points="595,184 595,216" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="595" cy="200.0" r="3.2" fill="#111"/>
+<polyline points="595,200.0 607,200.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="607.0,200.0 616.0,190.0 670.0,190.0 670.0,210.0 616.0,210.0" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="642.5" y="204.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_A</text>
+<polyline points="595,280 595,312" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="595" cy="296.0" r="3.2" fill="#111"/>
+<polyline points="595,296.0 607,296.0" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="607.0,296.0 616.0,286.0 670.0,286.0 670.0,306.0 616.0,306.0" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="642.5" y="300.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_B</text>
+<polygon points="335.0,408 326.0,398 231.0,398 231.0,418 326.0,418" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="279.0" y="412.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_nSLEEP</text>
+<polygon points="335.0,440 326.0,430 214.6,430 214.6,450 326.0,450" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="270.8" y="444.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_nFAULT *</text>
+<polyline points="335,472 335,484" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="322,484 348,484" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="327,489 343,489" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="332,494 338,494" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="595,376 595,408" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="595" cy="408" r="3.2" fill="#111"/>
+<polyline points="595,408 640,408" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="640,408 640,430 633,433 647,439 633,445 647,451 633,457 647,463 640,466 640,488" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="656" y="446" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">R9</text>
+<text x="656" y="462" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">0.30 Ω, 1206</text>
+<polyline points="640,488 640,500" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="627,500 653,500" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="632,505 648,505" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="637,510 643,510" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<rect x="950" y="150" width="140" height="214" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text x="950" y="141" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">J3</text>
+<text x="1020.0" y="384" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#111">Gearmotor + encoder, SM06B-SRSS-TB</text>
+<polyline points="950,184 925,184" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="188" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">GND</text>
+<text x="945" y="180" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">1</text>
+<polyline points="950,214 925,214" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="218" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">ENC B</text>
+<text x="945" y="210" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">2</text>
+<polyline points="950,244 925,244" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="248" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">ENC A</text>
+<text x="945" y="240" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">3</text>
+<polyline points="950,274 925,274" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="278" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">ENC VCC</text>
+<text x="945" y="270" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">4</text>
+<polyline points="950,304 925,304" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="308" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">MOTOR M2</text>
+<text x="945" y="300" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">5</text>
+<polyline points="950,334 925,334" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="957" y="338" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">MOTOR M1</text>
+<text x="945" y="330" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#555">6</text>
+<polyline points="925,184 835,184" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="835,184 835,196" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="822,196 848,196" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="827,201 843,201" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="832,206 838,206" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="925.0,214 916.0,204 862.0,204 862.0,224 916.0,224" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="889.5" y="218.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">ENC_B</text>
+<polygon points="925.0,244 916.0,234 862.0,234 862.0,254 916.0,254" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="889.5" y="248.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">ENC_A</text>
+<polygon points="925.0,304 916.0,294 862.0,294 862.0,314 916.0,314" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="889.5" y="308.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_B</text>
+<polygon points="925.0,334 916.0,324 862.0,324 862.0,344 916.0,344" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="889.5" y="338.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_A</text>
+<polyline points="925,274 805,274" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="805,274 805,260" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="793,260 817,260" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="805" y="253" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">+3V3</text>
+<polyline points="110,620 110,606" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="98,606 122,606" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="110" y="599" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">VBAT</text>
+<polyline points="110,620 220,620" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="110" cy="620" r="3.2" fill="#111"/>
+<polyline points="110,620 110,646" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="95,646 125,646" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="95,654 125,654" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="110,654 110,680" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="86" y="642" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">+</text>
+<text x="132" y="648" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">C12</text>
+<text x="132" y="664" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">220 µF</text>
+<polyline points="220,620 220,646" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="205,646 235,646" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="205,654 235,654" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="220,654 220,680" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="242" y="648" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">C11</text>
+<text x="242" y="664" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">10 µF</text>
+<polyline points="110,680 110,692" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="97,692 123,692" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="102,697 118,697" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="107,702 113,702" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="220,680 220,692" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="207,692 233,692" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="212,697 228,697" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="217,702 223,702" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="440.0,610 431.0,600 336.0,600 336.0,620 431.0,620" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="384.0" y="614.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_nSLEEP</text>
+<polyline points="440,610 460,610" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="460,610 460,632 453,635 467,641 453,647 467,653 453,659 467,665 460,668 460,690" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="476" y="648" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">R10</text>
+<text x="476" y="664" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">100 kΩ</text>
+<polyline points="460,690 460,702" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="447,702 473,702" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,707 468,707" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,712 463,712" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="700,590 700,576" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="688,576 712,576" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="700" y="569" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">+3V3</text>
+<polyline points="700,590 700,612 693,615 707,621 693,627 707,633 693,639 707,645 700,648 700,670" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="716" y="628" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">R11 *</text>
+<text x="716" y="644" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">10 kΩ</text>
+<polyline points="700,670 680,670" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="680.0,670 671.0,660 559.6,660 559.6,680 671.0,680" fill="#fff" stroke="#111" stroke-width="1.4"/>
+<text x="615.8" y="674.5" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">MOT_nFAULT *</text>
+<polyline points="920,600 920,586" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="908,586 932,586" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="920" y="579" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#111">+3V3</text>
+<polyline points="920,600 920,626" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="905,626 935,626" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="905,634 935,634" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="920,634 920,660" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="942" y="628" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#111">C13</text>
+<text x="942" y="644" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">100 nF</text>
+<polyline points="920,660 920,672" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+<polyline points="907,672 933,672" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="912,677 928,677" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="917,682 923,682" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+<text x="920" y="700" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#111">Encoder</text>
+<rect x="20" y="20" width="1149" height="801" fill="none" stroke="#111" stroke-width="2"/><rect x="749" y="751" width="420" height="70" fill="none" stroke="#111" stroke-width="1.6"/>
+<polyline points="749,791 1169,791" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="959,791 959,821" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="1064,791 1064,821" fill="none" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="761" y="778" font-family="Helvetica, Arial, sans-serif" font-size="17" text-anchor="start" font-weight="bold" fill="#111">MOTOR DRIVER</text>
+<text x="761" y="803" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">PROJECT</text>
+<text x="761" y="816" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">Automatic Guitar Tuner</text>
+<text x="971" y="803" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">REV</text>
+<text x="971" y="816" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">3 draft</text>
+<text x="1076" y="803" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#555">DATE</text>
+<text x="1076" y="816" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#111">2027-01-02</text>
+<text x="40" y="804" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#111">* Provisional: this design choice is still open.</text>
+</svg>
