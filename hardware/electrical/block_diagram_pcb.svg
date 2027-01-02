@@ -73,8 +73,10 @@
 <polyline points="590,800 690,800" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
 <rect x="1060" y="440" width="195" height="100" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
 <text x="1157.5" y="496.0" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#111">MOTOR DRIVER</text>
-<polyline points="910,490 1060,490" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)" marker-start="url(#ks)"/>
-<text x="985" y="480" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#111">Motor control</text>
+<polyline points="910,470 1060,470" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<polyline points="1060,515 910,515" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="985" y="505" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#111">Motor fault</text>
+<text x="985" y="460" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#111">Motor control</text>
 <rect x="1319" y="440" width="130" height="200" rx="4" fill="#fff" stroke="#111" stroke-width="1.8"/>
 <text x="1384.0" y="536.0" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#111">MOTOR</text>
 <text x="1384.0" y="556.0" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#111">CONNECTOR</text>
